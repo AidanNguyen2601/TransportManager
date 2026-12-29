@@ -1,0 +1,34 @@
+@* Ô nhập tham số của báo cáo động. Giá trị giữ dạng chuỗi (ngày: yyyy-MM-dd) để dùng chung cho chạy và xuất Excel. *@
+@foreach (var p in Params)
+{
+    var name = p.Name;
+    <span class="param-input">
+        @if (p.Type == "date")
+        {
+            <DateField Value="DateOf(name)" ValueChanged="d => Set(name, Iso(d))" Label="@p.Label" Clearable="false" Margin="Margin.Dense" />
+        }
+        else
+        {
+            <MudTextField T="string" Value="@Get(name)" ValueChanged="v => Set(name, v)" Label="@p.Label" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400"
+                          InputType="@(p.Type == "number" ? InputType.Number : InputType.Text)" />
+        }
+    </span>
+}
+@code {
+    [Parameter] public IReadOnlyList<ReportParam> Params { get; set; } = [];
+    [Parameter] public Dictionary<string, string?> Values { get; set; } = [];
+    [Parameter] public EventCallback ValuesChanged { get; set; }
+
+    /// <summary>Giá trị mặc định: ngày "từ" đầu tháng, ngày khác hôm nay.</summary>
+    public static void Defaults(IEnumerable<ReportParam> ps, Dictionary<string, string?> values)
+    {
+        var t = Fmt.Today;
+        foreach (var p in ps.Where(p => !values.ContainsKey(p.Name) || string.IsNullOrEmpty(values[p.Name])))
+            values[p.Name] = p.Type == "date" ? (p.Name.StartsWith("tu", StringComparison.OrdinalIgnoreCase) ? new DateOnly(t.Year, t.Month, 1) : t).ToString("yyyy-MM-dd") : values.GetValueOrDefault(p.Name);
+    }
+
+    private static string? Iso(DateOnly? d) => d?.ToString("yyyy-MM-dd");
+    private string? Get(string n) => Values.GetValueOrDefault(n);
+    private DateOnly? DateOf(string n) => DateOnly.TryParse(Get(n), System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+    private Task Set(string n, string? v) { Values[n] = v; return ValuesChanged.InvokeAsync(); }
+}

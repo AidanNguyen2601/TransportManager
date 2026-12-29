@@ -1,0 +1,40 @@
+@page "/reports/custom/{Id:guid}"
+@inherits AppPage
+@inject CustomReportService Svc
+@if (_r is null) { <MudProgressLinear Indeterminate /> return; }
+<PageTitle2 Title="@_r.Name" Crumb="@($"Báo cáo › {_r.Group}")" Subtitle="@_r.Description">
+    <Actions>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="/reports">Danh mục báo cáo</MudButton>
+        @if (Can(Permissions.ReportDesign)) { <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Edit" Href="@($"/reports/custom/{Id}/edit")">Sửa</MudButton> }
+        @if (Can(Permissions.ReportExport)) { <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Outlined.FileDownload" Href="@ExportUrl" Target="_blank" Disabled="@(_table is null)">Xuất Excel</MudButton> }
+    </Actions>
+</PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    @if (_r.Params.Count > 0)
+    {
+        <div class="period-bar"><ParamInputs Params="_r.Params" Values="_values" ValuesChanged="Run" /></div>
+    }
+    <ReportGrid Table="_table" />
+</MudPaper>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private CustomReportEdit? _r;
+    private ReportTable? _table;
+    private readonly Dictionary<string, string?> _values = [];
+    private string ExportUrl => $"/export/custom/{Id}?" + string.Join("&", _values.Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value ?? "")}"));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _r = await Load(() => Svc.GetAsync(Id));
+        if (_r is null) { Nav.NavigateTo("/reports"); return; }
+        ParamInputs.Defaults(_r.Params, _values);
+        await Run();
+    }
+
+    private async Task Run()
+    {
+        _table = null;
+        _table = await Load(() => Svc.RunAsync(Id, _values));
+        _table ??= new ReportTable("", [], []);
+    }
+}

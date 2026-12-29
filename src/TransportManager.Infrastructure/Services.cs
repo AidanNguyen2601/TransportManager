@@ -146,6 +146,7 @@ public static class InfrastructureSetup
         var cs = config.GetConnectionString("Main") ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Main");
         s.AddSingleton(DbOptions.Build(cs));
         s.AddScoped<IAppDbFactory, AppDbFactory>();
+        s.AddScoped<ISqlReportRunner, SqlReportRunner>();
         s.AddSingleton<IClock, SystemClock>();
         s.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         s.Configure<StorageOptions>(config.GetSection("Storage"));

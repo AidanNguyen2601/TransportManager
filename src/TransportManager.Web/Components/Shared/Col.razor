@@ -1,0 +1,32 @@
+@typeparam T
+@implements IDisposable
+@* Khai báo một cột của DataTable. Không tự vẽ gì: DataTable vẽ theo thứ tự, ẩn hiện, độ rộng người dùng chọn. *@
+@code {
+    [CascadingParameter] public DataTable<T> Grid { get; set; } = default!;
+    /// <summary>Mã cột, cố định (dùng để lưu cấu hình). Đổi mã thì cấu hình cũ của cột đó mất.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    /// <summary>Class cho ô dữ liệu và tiêu đề (num, nowrap...).</summary>
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Mặc định ẩn: người dùng tự bật ở nút chọn cột.</summary>
+    [Parameter] public bool Hidden { get; set; }
+    /// <summary>Cột luôn hiện (nút thao tác...). Không có trong danh sách chọn cột.</summary>
+    [Parameter] public bool Fixed { get; set; }
+    /// <summary>Điều kiện của trang (ví dụ cột chỉ có khi xem khách hàng). false: không vẽ, không có trong danh sách chọn cột.</summary>
+    [Parameter] public bool Show { get; set; } = true;
+    [Parameter] public RenderFragment<T>? ChildContent { get; set; }
+
+    private string? _sig;
+
+    protected override void OnInitialized() => Grid.AddColumn(this);
+
+    // DataTable vẽ trước khi cột nhận tham số mới: tiêu đề / điều kiện đổi thì báo vẽ lại
+    protected override void OnParametersSet()
+    {
+        var sig = $"{Title}|{Class}|{Hidden}|{Fixed}|{Show}";
+        if (_sig is not null && _sig != sig) Grid.Refresh();
+        _sig = sig;
+    }
+
+    public void Dispose() => Grid.RemoveColumn(this);
+}

@@ -1,0 +1,1228 @@
+1/3 hàng
+1/4 hàng
+10 khách hàng doanh thu cao nhất
+12 tháng gần nhất
+1–30 ngày
+2/3 hàng
+31–60 ngày
+4 chữ và 7 số
+6 chữ số, VD 970436
+6 tháng gần nhất (triệu đồng)
+61–90 ngày
+8 đơn đang chạy gần nhất, đánh dấu đơn trễ hẹn.
+API dành cho nhân viên.
+API dành cho tài khoản khách hàng.
+API dành cho tài khoản tài xế.
+Ai làm gì, lúc nào, từ đâu: thay đổi dữ liệu, đăng nhập, đăng xuất, tải file. Bấm một dòng để xem chi tiết.
+Ai được xem
+App chưa được build trong bản cài này.
+Biển FCL
+Biển LCL
+Biển số
+Biển số xe
+Biển số đã tồn tại.
+Biển số, loại, hãng
+Biểu đồ cột theo tháng.
+Báo cáo
+Báo cáo chuẩn (tháng này)
+Báo cáo chuẩn của hệ thống. Doanh thu, chi phí chưa gồm VAT. Báo cáo kinh doanh và công nợ phải thu chỉ gồm khách hàng trong phạm vi bạn được xem.
+Báo cáo viết bằng câu lệnh SELECT trên các bộ dữ liệu báo cáo (schema report). Chạy chỉ đọc, tối đa 15 giây và 5.000 dòng.
+Báo cáo động
+Báo cáo › Thiết kế
+Báo giá
+Báo giá chưa gửi, đã xử lý hoặc hết hạn.
+Báo giá cần ít nhất một dòng phí.
+Báo giá không ở trạng thái chờ khách trả lời.
+Báo giá lập trong kỳ theo nhân viên: đã gửi, khách đồng ý, từ chối, hết hạn.
+Báo giá này không thuộc phạm vi bạn phụ trách.
+Báo giá sắp hết hạn
+Báo giá đã gửi.
+Báo giá đã hết hiệu lực, cập nhật ngày trước khi gửi.
+Báo giá đã hết hiệu lực. Vui lòng yêu cầu báo giá mới.
+Báo giá đã được khách đồng ý, không sửa được.
+Bên phải
+Bên trái
+Bù trừ
+Bạn cần đăng nhập.
+Bạn cần đổi mật khẩu trước khi sử dụng hệ thống.
+Bạn không có quyền thực hiện thao tác này.
+Bạn không có quyền truy cập chức năng này. Liên hệ quản trị hệ thống để được cấp quyền.
+Bạn không có quyền xem nội dung này.
+Bạn đang xem ở chế độ chỉ đọc.
+Bản ghi đang được sử dụng nên không xoá được. Hãy chuyển sang trạng thái ngừng sử dụng.
+Bảng giá
+Bảng kê
+Bảng kê chưa phát hành, đã thanh toán đủ hoặc đã huỷ.
+Bảng kê phải thu quá hạn
+Bảng kê đã có thanh toán, không huỷ được.
+Bảng kê đã phát hành.
+Bảo dưỡng
+Bảo dưỡng tới
+Bảo hiểm
+Bấm "Chạy thử" để xem kết quả.
+Bấm "Tuỳ chỉnh" để viết ghi chú.
+Bấm bắt đầu chuyến trước khi cập nhật điểm dừng.
+Bắt buộc
+Bắt đầu chuyến
+Bằng lái
+Bỏ mặc định công ty
+Bộ dữ liệu có thể dùng
+Bộ phận
+Bộ phận / chức vụ
+Bộ qua biên giới
+Chi cục
+Chi phí
+Chi phí (đ)
+Chi phí / chuyến
+Chi phí dọc đường
+Chi phí không được âm.
+Chi phí lô
+Chi phí riêng của đơn
+Chi phí tài xế
+Chi phí tài xế chuyến
+Chi phí tài xế chờ duyệt
+Chi phí tài xế theo loại
+Chi phí đã duyệt
+Chi tiết
+Chi tiết kiện
+Chi tiết nhật ký
+Chiều hàng
+Chuyến
+Chuyến chưa chạy.
+Chuyến chưa giao xe hoặc đã huỷ.
+Chuyến chưa được giao xe và tài xế.
+Chuyến hoàn thành
+Chuyến không dùng xe của công ty.
+Chuyến mới
+Chuyến thuê ngoài có giờ đi dự kiến trong kỳ.
+Chuyến thuê ngoài trong kỳ và cước thuê.
+Chuyến tháng này
+Chuyến và chi phí theo tài xế
+Chuyến xe
+Chuyến đang chạy
+Chuyến đang chạy hoặc đã kết thúc, không huỷ được.
+Chuyến đang chạy hoặc đã kết thúc, không sửa được.
+Chuyến đang chạy, đơn giao trong ngày, trễ hẹn, doanh thu, lãi gộp, đúng hẹn, phải thu.
+Chuyến đã bắt đầu
+Chuyến đã chạy hoặc đã kết thúc.
+Chuyển khoản
+Chuyển phát nhanh
+Chuyển tải
+Chênh lệch
+Chưa
+Chưa có
+Chưa có báo cáo động nào.
+Chưa có báo giá.
+Chưa có bảng kê.
+Chưa có chuyến hoàn thành.
+Chưa có dữ liệu.
+Chưa có file.
+Chưa có giá cho tuyến này. Thêm ở Bảng giá.
+Chưa có lô nào.
+Chưa có lần bảo dưỡng nào.
+Chưa có lần đổ nhiên liệu nào.
+Chưa có tài khoản app.
+Chưa có tờ khai.
+Chưa có đơn nào đang chạy.
+Chưa ghi khoản nào.
+Chưa giao
+Chưa giao xe
+Chưa gồm VAT. Chi phí lô chia theo khối lượng tính cước, chi phí chuyến chia theo kg.
+Chưa lấy hàng của đơn này.
+Chưa đến
+Chưa đến hạn
+Chạy
+Chạy thử
+Chạy trong ngày
+Chặn
+Chỉ chưa đọc
+Chỉ của tôi
+Chỉ giá còn hiệu lực
+Chỉ gửi ảnh.
+Chỉ hoàn tất đơn đã giao.
+Chỉ lô đường biển có container.
+Chỉ quá hạn
+Chỉ số chính
+Chỉ đóng lô đã đến.
+Chỉ đơn trễ hẹn
+Chọn cột hiển thị
+Chọn khách hàng.
+Chọn loại xe để tra giá.
+Chọn là khách hàng, nhà cung cấp hoặc cả hai.
+Chọn một hoặc nhiều đơn, giao xe và tài xế, lập chuyến
+Chọn nhà cung cấp.
+Chọn nơi đi và nơi đến khác nhau.
+Chọn nơi đi và nơi đến.
+Chọn xe cho tài xế.
+Chọn xe nhà hoặc nhà xe thuê ngoài, không chọn cả hai.
+Chọn xe.
+Chọn xuất khẩu hoặc nhập khẩu.
+Chọn ít nhất một khoản.
+Chọn ít nhất một đơn hàng.
+Chọn đơn ở danh sách bên trái.
+Chờ duyệt
+Chờ phân luồng
+Chờ thanh toán
+Chờ xác nhận
+Chờ đối soát
+Chụp ảnh giao hàng hoặc lấy chữ ký trước khi hoàn thành.
+Chủ tài khoản
+Chức năng dành cho tài khoản khách hàng.
+Chức năng dành cho tài khoản tài xế.
+Chức vụ
+Chứng nhận xuất xứ (C/O)
+Chứng thư kiểm dịch / hun trùng
+Chứng từ
+Chứng từ chi phí
+Chữ
+Chữ không dấu, số, dấu chấm
+Chữ phụ, ghi chú nhỏ.
+Container đã có trong lô.
+Các chức năng bạn được dùng.
+Các khoản phí
+Các khoản tài xế ghi trong kỳ: đã duyệt, chờ duyệt, từ chối.
+Các đơn trong một lô phải cùng phương thức và chiều hàng.
+Câu lệnh SQL (SELECT)
+Còn lại
+Có
+Có khoản đã được lên bảng kê khác. Tải lại danh sách.
+Có lỗi hệ thống. Vui lòng thử lại hoặc báo quản trị.
+Có đơn hàng không tồn tại.
+Công ty
+Công ty Logistics
+Cơ cấu tổ chức dạng cây. Trưởng phòng là người duyệt bước "Trưởng phòng" trong quy trình phê duyệt.
+Cước
+Cước / chuyến
+Cước thuê
+Cước thuê (chưa VAT)
+Cước thuê không được âm.
+Cước thuê xe sửa ở chuyến xe.
+Cước thuê xe đã lên bảng kê phải trả, không đổi được.
+Cước thuê, chưa VAT (đ)
+Cước vận chuyển
+Cả hàng
+Cảng / sân bay đến → giao
+Cảng biển
+Cấp
+Cấp lại mật khẩu
+Cấp thêm
+Cấp thêm: có quyền dù vai trò không có. Chặn: không có quyền dù vai trò có.
+Cấp tài khoản
+Cấu hình phải là JSON hợp lệ.
+Cấu hình quá lớn.
+Cập nhật
+Cập nhật kết quả phân luồng trước khi thông quan.
+Cộng
+Cột hiển thị
+Cỡ chữ
+Cửa khẩu
+D × R × C (cm)
+Danh mục
+Danh mục & công ty
+Danh mục báo cáo
+Danh sách
+Diễn giải
+Doanh số theo nhân viên kinh doanh
+Doanh thu & chi phí
+Doanh thu (triệu đồng)
+Doanh thu / chi phí
+Doanh thu phải gắn với đơn hàng.
+Doanh thu đơn giao tháng này
+Doanh thu, chi phí 6 tháng
+Doanh thu, chi phí, lãi gộp theo tháng
+Duyệt
+Duyệt chi phí tài xế
+Dài cm
+Dòng báo giá
+Dòng hàng
+Dùng để tra bảng giá
+Dùng để xếp nhóm trong danh mục báo cáo
+Dư nợ khách hàng tại thời điểm xem, theo số ngày quá hạn.
+Dư nợ nhà cung cấp tại thời điểm xem, theo số ngày quá hạn.
+Dịch vụ
+ETA phải sau ETD.
+FTL và LTL là vận chuyển trong nước.
+FTL, LTL, biển, hàng không, bộ biên giới, phát nhanh.
+File khách xem được
+File rỗng.
+File đính kèm
+Font chữ
+Georgia (có chân)
+Ghi bảo dưỡng
+Ghi chú
+Ghi chú cho tài xế
+Ghi chú riêng của bạn
+Ghi chú riêng của bạn.
+Ghi khởi hành
+Ghi mốc
+Ghi mốc vận chuyển
+Ghi phí, lập bảng kê, ghi thu chi
+Ghi thanh toán
+Ghi đã đến
+Ghi đổ dầu
+Ghép chuyến, giao xe, huỷ chuyến
+Ghép nhiều đơn vào một chuyến, hệ thống chặn trùng xe và tài xế
+Giao diện
+Giao hàng
+Giao lúc
+Giao thành công
+Giao đúng hẹn theo khách hàng
+Giao đúng hẹn tháng này
+Giá bán
+Giá chưa gồm thuế nhập khẩu, phí lưu bãi và phí phát sinh ngoài phạm vi báo giá.
+Giá mua
+Giá theo vùng đi và vùng đến. Giá riêng của đối tác được ưu tiên hơn giá chung, bậc số lượng cao nhất phù hợp được áp dụng.
+Giá trị hàng
+Giá trị hàng (đ)
+Giá trị đồng ý (gồm VAT)
+Giấy báo hàng đến
+Giấy báo hàng đến (Arrival notice)
+Giấy phép liên vận
+Giấy tờ hết hạn trong 30 ngày
+Giấy tờ và bảo dưỡng trong 30 ngày tới
+Giờ kết thúc phải sau giờ bắt đầu.
+Giờ lấy hàng
+Gán vai trò
+Gõ tên để thêm
+Gồm cả đơn chưa giao
+Gửi khách
+Gửi mã này cho người nhận hàng, tra cứu không cần đăng nhập.
+Hiển thị
+Hiệu lực
+Hiệu lực đến
+Hiệu suất xe
+Hoàn thành
+Hoàn thành giao hàng
+Hoàn tất
+Hoá đơn thương mại (Invoice)
+Hoá đơn, biên lai
+Hoặc khi đạt km
+Huỷ
+Huỷ chuyến
+Huỷ lô
+Huỷ đơn
+Huỷ đơn hàng
+Hàng
+Hàng FCL cần số container.
+Hàng ghép (LTL)
+Hàng hoá
+Hàng không
+Hàng nguy hiểm
+Hàng nguy hiểm cần số UN.
+Hành trình
+Hãng
+Hãng bay
+Hãng chuyển phát
+Hãng tàu
+Hãng vận chuyển
+Hình thức
+Hướng dẫn vận chuyển (SI)
+Hạ tại cảng / sân bay
+Hạn bảo hiểm
+Hạn bằng
+Hạn bằng lái
+Hạn chứng từ
+Hạn hạ hàng
+Hạn hạ hàng phải trước ETD.
+Hạn khám sức khoẻ
+Hạn lưu bãi
+Hạn mức nợ
+Hạn mức nợ (0: không giới hạn)
+Hạn mức và số ngày nợ không hợp lệ.
+Hạn nộp chứng từ
+Hạn phù hiệu
+Hạn thanh toán
+Hạn trả vỏ
+Hạn đăng kiểm
+Hạng
+Hẹn
+Hẹn giao
+Hẹn giao phải sau giờ lấy hàng.
+Hết hạn
+Hết hạn báo giá
+Họ tên
+Họ và tên
+Hồ sơ & mật khẩu
+Hồ sơ cá nhân
+Hồng
+Hợp đồng mua bán
+Incoterm không hợp lệ.
+Khoá
+Khoá cấu hình không hợp lệ.
+Khoá tài khoản
+Khoản khách báo đã chuyển cần đối soát với sao kê ngân hàng trước khi xác nhận
+Khoản này đã lên bảng kê, không sửa được.
+Khoản này đã lên bảng kê, không xoá được.
+Khoản này đã được xử lý.
+Khoản đã duyệt được tính vào chi phí chuyến và lãi lỗ của đơn
+Khác
+Khách hàng
+Khách hàng & đối tác
+Khách hàng / đối tác
+Khách hàng có đơn giao trong kỳ, xếp theo doanh thu.
+Khách hàng gửi yêu cầu từ app
+Khách hàng huỷ
+Khách hàng không hợp lệ hoặc đã ngừng giao dịch.
+Khách hàng này không thuộc phạm vi bạn phụ trách.
+Khách hàng thấy được
+Khách hàng, báo giá, đơn hàng, công nợ phải thu
+Khách hàng, báo giá, đơn hàng, công nợ phải thu. Theo vai trò: lấy phạm vi rộng nhất của các vai trò.
+Khách không thấy
+Khách tạo từ app
+Khách từ chối
+Khách từ chối báo giá
+Khách xem
+Khách xem trên app
+Khách đồng ý
+Khách đồng ý, tạo đơn
+Khám sức khoẻ
+Khôi phục mặc định
+Không
+Không chọn vai trò nào: mọi người có quyền xem báo cáo.
+Không còn khoản nào chờ lập bảng kê.
+Không có chi tiết.
+Không có chuyến nào khớp bộ lọc.
+Không có công nợ.
+Không có dòng nhật ký nào khớp bộ lọc.
+Không có dữ liệu trong kỳ này.
+Không có dữ liệu.
+Không có giá nào khớp bộ lọc.
+Không có khoản nào.
+Không có nhân viên nào khớp bộ lọc.
+Không có thông báo.
+Không có tài khoản
+Không có tài xế nào khớp.
+Không có việc nào.
+Không có xe nào khớp.
+Không có đơn nào khớp bộ lọc.
+Không có đơn nào.
+Không có địa điểm nào khớp bộ lọc.
+Không có đối tác nào khớp bộ lọc.
+Không giới hạn
+Không lưu được trạng thái menu
+Không lấy được hàng
+Không thành công
+Không thể chọn phòng ban con làm phòng ban cha.
+Không thể tự bỏ quyền quản lý người dùng của chính mình.
+Không thể tự khoá tài khoản của mình.
+Không tìm thấy báo cáo.
+Không tìm thấy mã tra cứu này.
+Không tìm thấy mã tra cứu này. Kiểm tra lại mã trên phiếu gửi hàng.
+Không tìm thấy trang.
+Không tải được dữ liệu. Thử tải lại trang.
+Không xoá được vai trò hệ thống.
+Không được
+Không đọc được cấu hình giao diện, dùng mặc định
+Không đổi phương thức, chiều hàng của lô đã lập. Huỷ lô và lập lô mới.
+Khối lượng
+Khối lượng (kg)
+Khối lượng không được âm.
+Khối lượng tính cước
+Khối lượng tính cước:
+Khởi hành
+Khởi hành thực tế
+Kinh độ
+Kiểu
+Kiện / kg / m³
+Kiện hàng
+Kéo khỏi cảng
+Kéo thả khung để đổi vị trí. Chọn độ rộng, đổi tiêu đề hoặc xoá từng widget. Bấm "Xong" để lưu.
+Kéo để đổi vị trí cột
+Kéo để đổi độ rộng
+Kết quả chạy thử
+Kết thúc
+Kết thúc dự kiến
+Kỳ báo cáo tối đa 3 năm.
+L/100 km (định mức)
+Liên kết mẫu
+Loại
+Loại chi phí
+Loại chứng từ
+Loại container
+Loại dữ liệu
+Loại file này không được phép tải lên.
+Loại hàng
+Loại kiện
+Loại phí
+Loại tiền gồm 3 chữ cái.
+Loại xe
+Loại xe / cont
+Loại xe / container
+Luồng vàng
+Luồng xanh
+Luồng đỏ
+Là khách hàng
+Lãi gộp
+Lãi gộp theo khách hàng
+Lãi gộp theo phương thức vận chuyển
+Lãi gộp tháng này
+Lãi lỗ từng đơn, bảng kê công nợ và mã VietQR
+Lít
+Lô
+Lô chưa khởi hành hoặc đã đến.
+Lô có hàng của nhiều khách. Đưa file vào đơn của từng khách thay vì chia sẻ chung.
+Lô có ngày khởi hành (thực tế, hoặc dự kiến nếu chưa đi) trong kỳ.
+Lô có ngày khởi hành trong kỳ theo hãng tàu / hãng bay: số lô, container, đơn.
+Lô hàng quốc tế
+Lô không ở trạng thái đã đặt chỗ.
+Lô quốc tế
+Lô quốc tế cần phương thức quốc tế.
+Lô quốc tế theo hãng vận chuyển
+Lô sắp đến trong 48 giờ
+Lô đã có chi phí. Xoá chi phí trước khi huỷ.
+Lô đã huỷ.
+Lô đã khởi hành, không gỡ đơn ra được.
+Lô đã khởi hành, không huỷ được.
+Lô đã khởi hành, không xoá container.
+Lô đã đóng hoặc đã huỷ.
+Lô đến hạn hạ hàng trong 48 giờ
+Lúc
+Lý do
+Lý do gửi khách
+Lưu
+Lưu chứng từ rồi mở lại để tải file.
+Lưu nháp
+Lưu tỷ giá
+Lưu đơn
+Lấy
+Lấy hàng
+Lấy hàng và giao hàng
+Lấy số lớn hơn giữa kg thực và kg thể tích (m³ × 1.000.000 ÷ 5.000), làm tròn lên 0,5 kg.
+Lấy số lớn hơn giữa kg thực và kg thể tích (m³ × 1.000.000 ÷ 6.000), làm tròn lên 0,5 kg.
+Lấy số lớn hơn giữa kg thực và m³ × 333.
+Lấy số lớn hơn giữa tấn và m³, tối thiểu 1.
+Lấy theo bảng giá
+Lấy → cảng / sân bay đi
+Lấy → giao tận nơi
+Lần sau
+Lần sau phải sau ngày bảo dưỡng.
+Lập bảng giá, báo giá
+Lập bảng kê
+Lập chuyến
+Lập lô
+Lập lô, container, chứng từ, hải quan
+Lệnh giao hàng (D/O)
+Lọc theo đơn, khách, địa chỉ
+Lối tắt
+Lỗi giao diện
+Lỗi hệ thống, vui lòng thử lại sau.
+Lớn
+Màu chủ đạo
+Màu khác
+Màu tự chọn
+Mã
+Mã BIN ngân hàng
+Mã HS
+Mã VietQR
+Mã chức vụ đã tồn tại.
+Mã loại hình
+Mã nhân viên
+Mã phòng ban đã tồn tại.
+Mã số thuế
+Mã tra cứu
+Mã tài xế
+Mã tài xế đã tồn tại.
+Mã vai trò
+Mã vai trò đã tồn tại.
+Mã vận đơn hãng
+Mã đã tồn tại trong danh mục.
+Mã đã tồn tại.
+Mã địa điểm đã tồn tại.
+Mã đối tượng
+Mã, họ tên, điện thoại, số bằng
+Mô tả
+Mật khẩu
+Mật khẩu ban đầu
+Mật khẩu hiện tại
+Mật khẩu hiện tại không đúng.
+Mật khẩu mới
+Mật khẩu nhập lại không khớp.
+Mật khẩu phải có cả chữ và số.
+Mật khẩu tối thiểu 8 ký tự.
+Mặc định cho công ty
+Mọi người có quyền xem báo cáo
+Mốc
+Mốc hành trình
+Mốc này do hệ thống tự ghi.
+Một chuyến tối đa 30 ngày.
+Một người có thể có nhiều vai trò: quyền là hợp của các vai trò, phạm vi dữ liệu lấy rộng nhất. Lưu thay đổi thì người có vai trò này phải đăng nhập lại để nhận quyền mới.
+Một đơn chỉ có một chặng trong chuyến.
+Mở app khách hàng, tài xế
+Mở khoá
+Mở menu
+Mở rộng tất cả
+Mở rộng tất cả (Alt + ])
+Mở rộng tất cả nhóm menu
+Mở trang tra cứu
+Mức tối thiểu và bậc không được âm.
+Ngoại tệ
+Nguyên chuyến (FTL)
+Ngày
+Ngày bảng kê
+Ngày giao
+Ngày hiệu lực không được ở quá khứ.
+Ngày hết hiệu lực phải sau ngày bắt đầu.
+Ngày khai
+Ngày khai không được ở tương lai.
+Ngày miễn phí giữ vỏ
+Ngày miễn phí lưu bãi
+Ngày thanh toán không được ở tương lai.
+Ngày trả vỏ phải sau ngày kéo container.
+Ngày đến phải sau ngày khởi hành.
+Ngân hàng
+Người chưa tự cấu hình sẽ dùng giao diện này. Không ảnh hưởng người đã lưu cấu hình riêng.
+Người dùng
+Người dùng phải đổi khi đăng nhập lần đầu
+Người giao
+Người liên hệ
+Người nhận
+Người nhận:
+Người thực hiện
+Người thực hiện, mã đối tượng hoặc IP
+Ngừng
+Ngừng dùng
+Nhiên liệu
+Nhiên liệu (lít)
+Nhiên liệu chuyến
+Nhiệt độ
+Nhà cung cấp
+Nhà cung cấp khác
+Nhà cung cấp loại
+Nhà xe
+Nhà xe không hợp lệ.
+Nháp
+Nhân sự
+Nhân viên
+Nhân viên chỉ xem khách mình phụ trách sẽ thấy khách này. Để trống: người tạo.
+Nhân viên phụ trách
+Nhãn
+Nhóm
+Nhập câu lệnh SQL.
+Nhập khẩu
+Nhập khối lượng hàng.
+Nhập lý do huỷ.
+Nhập lý do không thành công.
+Nhập lý do từ chối.
+Nhập lại mật khẩu mới
+Nhập mã tra cứu 12 ký tự, VD VCABCD234567
+Nhập nơi giao hàng.
+Nhập nơi lấy hàng.
+Nhập nội dung.
+Nhập số km trên đồng hồ.
+Nhập số tiền.
+Nhập tên chứng từ.
+Nhập tên người nhận.
+Nhập tải trọng.
+Nhập đơn giá.
+Nhật ký thao tác
+Nhắc công nợ quá hạn
+Nhắc giấy tờ xe, tài xế
+Nhắc hạn lô quốc tế
+Nhỏ
+Nút chính
+Nút phụ
+Năm
+Năm nay
+Nơi giao hàng không hợp lệ.
+Nơi gửi
+Nơi lấy hàng không hợp lệ.
+Nơi nhận
+Nơi đi
+Nơi đến
+Nơi đổ
+Nước
+Nội dung
+Nội dung:
+Nửa hàng
+PO của khách
+Phiên đăng nhập
+Phiên đăng nhập đã hết hiệu lực.
+Phiếu cân VGM
+Phiếu đóng gói (Packing list)
+Phát hành bảng kê
+Phát hành, gửi khách
+Phát nhanh quốc tế
+Phân luồng
+Phí phải gắn với một đơn hoặc một lô.
+Phím tắt
+Phòng ban
+Phòng ban (gồm phòng ban con)
+Phòng ban cha không hợp lệ.
+Phù hiệu
+Phương thức
+Phương thức quốc tế cần chọn xuất khẩu hoặc nhập khẩu.
+Phạm vi dữ liệu
+Phạm vi dữ liệu kinh doanh
+Phải thu
+Phải trả
+Phải trả đến hạn trong 3 ngày
+Phụ trách
+Quyền của bạn
+Quá 1–30 ngày
+Quét mã để thanh toán
+Quên mật khẩu? Liên hệ quản trị hệ thống để được cấp lại.
+Quý này
+Quản lý
+Quản lý khách hàng & đối tác
+Quản lý người dùng
+Quản lý vai trò & phân quyền
+Quản lý vận chuyển
+Quản lý xe, tài xế, bảo dưỡng, nhiên liệu
+Quản trị
+Quốc gia
+Quốc tế
+Rất lớn
+Rộng cm
+SL × đơn giá
+Sai mật khẩu
+Segoe UI (mặc định)
+Sáng
+Sáng / tối
+Sân bay
+Sản lượng và doanh thu theo tuyến
+Sản lượng đơn hàng theo phương thức
+Số
+Số MAWB
+Số MAWB sai số kiểm tra. Định dạng: 3 số mã hãng và 8 số.
+Số MBL
+Số PO của khách
+Số UN
+Số booking
+Số báo giá, khách hàng
+Số bảng kê, đối tác, mã thanh toán
+Số bằng lái
+Số chuyến
+Số chuyến, biển số, tài xế, số đơn
+Số chứng từ / nội dung
+Số container
+Số container sai định dạng hoặc sai số kiểm tra (ISO 6346).
+Số giao dịch
+Số hiệu chuyến bay
+Số hoá đơn
+Số hoá đơn điện tử (nếu có)
+Số khoản
+Số kiện
+Số kiện phải lớn hơn 0, kích thước và cân nặng không âm.
+Số km
+Số km kết thúc phải lớn hơn số km bắt đầu.
+Số liệu không được âm.
+Số lít
+Số lít không hợp lệ.
+Số lô
+Số lô, vận đơn, booking, container, tàu
+Số lượng
+Số lượng phải lớn hơn 0.
+Số ngày miễn phí từ 0 đến 60.
+Số ngày nợ
+Số ngày được nợ
+Số seal
+Số tiền
+Số tiền (đ)
+Số tiền còn lại của bảng kê đã phát hành, chia theo số ngày quá hạn
+Số tiền không hợp lệ.
+Số tiền phải lớn hơn 0.
+Số tài khoản
+Số tờ khai (12 số)
+Số tờ khai gồm 12 chữ số.
+Số tờ khai đã tồn tại.
+Số vận đơn đường bộ
+Số điện thoại (tên đăng nhập)
+Số đơn
+Số đơn, khách hàng, PO, tên hàng
+Số đơn, khách hàng...
+Sửa
+Sửa người dùng
+Sửa phòng ban
+Sự cố
+Tham số
+Thanh toán
+Thanh toán chờ đối soát
+Thanh toán đã xác nhận trong kỳ: thu từ khách, trả nhà cung cấp.
+Thao tác
+Theo dõi lô đường biển, hàng không, đường bộ biên giới, phát nhanh
+Theo máy tính
+Theo người phụ trách đơn: số đơn, doanh thu, lãi gộp.
+Theo phương thức
+Theo tài xế: chuyến hoàn thành, km, chi phí đã duyệt.
+Theo vai trò
+Theo xe: chuyến hoàn thành, km, nhiên liệu, tiêu hao so với định mức, bảo dưỡng.
+Thiết kế báo cáo động
+Thiết lập
+Thiếu số tài khoản.
+Thu gọn tất cả
+Thu gọn tất cả (Alt + [)
+Thu gọn tất cả nhóm menu
+Thu nhỏ / mở rộng menu chính
+Thu nhỏ hoặc mở rộng menu
+Thu nhỏ menu
+Thu nhỏ menu (Alt + M)
+Thu từ khách
+Thuê xe chuyến
+Thuê xe ngoài
+Thuê xe ngoài theo nhà xe
+Thuế nhập khẩu (đ)
+Thành tiền (đ)
+Tháng
+Tháng này
+Tháng trước
+Thêm
+Thêm chức vụ
+Thêm chứng từ
+Thêm container
+Thêm các khoản:
+Thêm dòng
+Thêm giá
+Thêm mới
+Thêm người dùng
+Thêm nhân viên
+Thêm phòng ban
+Thêm tài xế
+Thêm tờ khai
+Thêm vai trò
+Thêm widget
+Thêm xe
+Thêm địa điểm
+Thông báo
+Thông quan
+Thông tin công ty, danh mục, địa điểm, tỷ giá
+Thông tin công ty, địa điểm và vùng giá, tỷ giá, danh mục dùng chung
+Thùng (m³)
+Thể tích
+Thể tích (m³)
+Thể tích hàng vượt thùng xe.
+Thời gian
+Thời gian vận chuyển (ngày)
+Thời điểm
+Thời điểm mốc không được ở tương lai.
+Thời điểm thông quan không hợp lệ.
+Thời điểm thực tế không được ở tương lai.
+Thứ tự
+Times New Roman (có chân)
+Tiêu hao / định mức
+Tiêu hao tính từ các lần đổ nhiên liệu liên tiếp trong kỳ.
+Tiến độ
+Tiền dầu
+Tiền mặt
+Tiền nhiên liệu
+Tiền thuế không được âm.
+Tiền tệ
+Tiền đã thu, đã chi theo tháng
+Toàn công ty
+Toạ độ
+Toạ độ không hợp lệ.
+Tra cứu
+Tra cứu công khai
+Tra cứu đơn hàng
+Trang tổng quan trống. Bấm Tuỳ chỉnh › Thêm widget.
+Trong nước
+Trên 90 ngày
+Trên cùng
+Trước VAT
+Trước VAT (đ)
+Trưởng phòng
+Trạng thái
+Trả một phần
+Trả nhà cung cấp
+Trả sau
+Trả sau (Collect)
+Trả trước
+Trả trước (Prepaid)
+Trả vỏ
+Trễ
+Trễ (giờ)
+Trễ hẹn
+Trễ trung bình (giờ)
+Trực thuộc
+Tuyến
+Tuổi nợ
+Tuổi nợ phải thu
+Tuổi nợ phải trả
+Tuỳ chỉnh
+Tài chính
+Tài khoản app
+Tài khoản app đăng nhập web
+Tài khoản khách hàng và tài xế vui lòng dùng app Vận chuyển (đường dẫn /app).
+Tài khoản ngân hàng
+Tài khoản nhân viên, bộ phận, vai trò. Tài khoản app của khách hàng cấp ở trang Khách hàng & đối tác, của tài xế ở trang Đội xe.
+Tài khoản nhận tiền (tạo mã VietQR trên bảng kê)
+Tài khoản đã khoá
+Tài khoản đã tạo
+Tài xế
+Tài xế không hợp lệ.
+Tài xế đã có chuyến khác trùng khung giờ này.
+Tàu / chuyến bay
+Tên
+Tên báo cáo
+Tên chức vụ
+Tên chứng từ
+Tên công ty
+Tên hàng
+Tên người nhận
+Tên phòng ban
+Tên tàu
+Tên vai trò
+Tên đăng nhập
+Tên đăng nhập chỉ gồm chữ không dấu, số, dấu chấm, gạch.
+Tên đăng nhập hoặc mật khẩu không đúng.
+Tên đăng nhập đã tồn tại.
+Tên, mã, mã số thuế, điện thoại
+Tên, mã, vùng giá
+Tìm họ tên, tên đăng nhập, email, mã NV
+Tím
+Tính cước
+Tính theo
+Tính theo chuyến.
+Tính theo số container.
+Tính theo đơn giao trong tháng. Doanh thu, chi phí chưa gồm VAT.
+Tạm tắt
+Tạo báo cáo
+Tạo báo cáo động bằng câu lệnh SQL
+Tạo báo giá
+Tạo đơn
+Tạo, xác nhận, cập nhật đơn hàng
+Tải
+Tải / thùng
+Tải file
+Tải file lên trước khi chia sẻ cho khách.
+Tải file nội bộ (khách không thấy)
+Tải lên
+Tải trọng (kg)
+Tất cả
+Tất cả đơn đã được xếp chuyến.
+Tối
+Tối thiểu
+Tối thiểu / lô
+Tối thiểu 8 ký tự, có chữ và số
+TỔNG QUAN
+Tổng
+Tổng bảng kê phải lớn hơn 0.
+Tổng dư nợ
+Tổng ghi
+Tổng gồm VAT
+Tổng kg
+Tổng m³
+Tổng quan
+Tổng quan tháng
+Tổng số kiện
+Tổng đài
+Tờ khai hải quan
+Tờ khai đã thông quan hoặc đã huỷ.
+Tờ khai đã được xử lý.
+Từ SL
+Từ chối
+Từ chối chi phí
+Từ chối thanh toán
+Từ ngày
+Từ số lượng
+Từng tháng trong kỳ: số đơn giao, doanh thu, chi phí, lãi gộp, tỷ lệ lãi.
+Tỷ giá
+Tỷ giá (VND)
+Tỷ giá nhập tay. Khi ghi phí ngoại tệ, hệ thống lấy tỷ giá gần nhất không sau ngày phát sinh.
+Tỷ giá phải lớn hơn 0.
+Tỷ lệ chốt
+Tỷ lệ chốt báo giá
+Tỷ lệ lãi
+Tỷ lệ đúng hẹn
+VAT (đ)
+VAT hàng nhập (đ)
+VAT từ 0 đến 20%.
+VGM không hợp lệ.
+Vai trò
+Vai trò & phân quyền
+Vai trò & quyền
+Việc cần xử lý
+Vùng giá
+Vùng đi
+Vùng đến
+Vùng, đối tác
+Vĩ độ
+Vẫn xác nhận
+Vận chuyển
+Vận chuyển trong nước và quốc tế
+Vận hành
+Vận tải
+Vận đơn (Bill of lading)
+Vận đơn / booking
+Vận đơn chuyển phát
+Vận đơn chủ
+Vận đơn hàng không (AWB)
+Vận đơn thứ cấp
+Vận đơn đường bộ / Manifest
+Về mặc định
+Vị trí
+Vị trí menu chính
+Vị trí menu, màu chủ đạo, font chữ, sáng tối. Thay đổi hiện ngay để xem thử, bấm Lưu để giữ lại.
+Vừa
+Widget dựng sẵn
+Widget không còn dùng được. Xoá trong chế độ tuỳ chỉnh.
+Xanh dương
+Xanh lá
+Xanh ngọc
+Xe / tài xế
+Xe không hợp lệ.
+Xe lạnh
+Xe lạnh 5T
+Xe mặc định
+Xe nhà
+Xe tải 1,25T
+Xe tải 15T
+Xe tải 2,5T
+Xe tải 5T
+Xe tải 8T
+Xe đã có chuyến khác trùng khung giờ này.
+Xe đã đến điểm giao
+Xem báo cáo
+Xem báo cáo đầy đủ
+Xem bản đồ
+Xem bảng giá, báo giá
+Xem chuyến xe
+Xem chứng từ
+Xem danh sách phím tắt
+Xem doanh thu, chi phí, công nợ
+Xem lô hàng quốc tế
+Xem nhật ký thao tác
+Xem thử
+Xem tất cả
+Xem đơn hàng
+Xoá
+Xoá widget
+Xuất Excel
+Xuất Excel báo cáo và danh sách
+Xuất dữ liệu
+Xuất khẩu
+Xác nhận
+Xác nhận khoản khách báo đã chuyển
+Xác nhận phải trả
+Xác nhận đơn
+Xám than
+Yêu cầu nhiệt độ
+báo cáo
+báo giá
+bản ghi
+bảng kê
+bị từ chối
+chi phí
+chuyến
+chưa
+chưa có tài xế
+có từ vai trò
+dòng / trang
+dự kiến
+giao không thành công
+giao lúc 14:30 ngày 29/12/2026.
+hạn mức
+hệ thống
+khoản phí
+không lấy được hàng
+lô
+lô hàng
+lô quốc tế
+lưu bãi (DEM)
+người dùng
+nội dung file
+quá hạn
+sắp hết hạn
+thanh toán
+thực tế
+trả vỏ (DET)
+tài khoản
+tấn cước (RT)
+tờ khai
+v.PayloadKg ? "(quá tải)" : "")
+vai trò
+vừa xong
+· báo cáo động
+· khách báo từ app
+· vai trò hệ thống
+Áp dụng cho
+Ô nhập
+ĐVT
+Đang bảo dưỡng
+Đang chạy
+Đang chờ
+Đang có một khoản chờ xác nhận.
+Đang dùng
+Đang dùng (hiện trong danh mục báo cáo)
+Đang giao
+Đang giao dịch
+Đang hoạt động
+Đang làm việc
+Đang nghỉ
+Đang sử dụng
+Đang tạm khoá
+Đang vận chuyển
+Điều kiện báo giá
+Điều phối
+Điểm dừng
+Điểm dừng đã được cập nhật.
+Điểm đi → điểm đến: số đơn, khối lượng, doanh thu, lãi gộp.
+Điện thoại
+Đánh dấu tất cả đã đọc
+Đã bỏ giao diện mặc định của công ty.
+Đã cập nhật
+Đã cập nhật chuyến
+Đã cập nhật, khách được báo trên app
+Đã duyệt
+Đã ghi
+Đã ghi mốc
+Đã ghi thanh toán
+Đã ghi, chờ duyệt
+Đã giao
+Đã giao xe
+Đã gửi
+Đã gửi báo giá tới app của khách
+Đã gửi. Bảng kê cập nhật khi kế toán xác nhận.
+Đã hoàn thành
+Đã huỷ
+Đã khoá
+Đã khởi hành
+Đã lưu
+Đã lưu báo cáo
+Đã lưu báo giá
+Đã lưu chứng từ
+Đã lưu container
+Đã lưu giao diện.
+Đã lưu giá
+Đã lưu lô
+Đã lưu người dùng
+Đã lưu phòng ban
+Đã lưu trang tổng quan.
+Đã lưu tài xế
+Đã lưu tờ khai
+Đã lưu tỷ giá
+Đã lưu vai trò
+Đã lưu xe
+Đã lưu đơn hàng
+Đã lưu địa điểm
+Đã lấy hàng
+Đã lập bảng kê
+Đã lập chuyến
+Đã lập lô
+Đã mở khoá
+Đã mở tờ khai
+Đã nghỉ việc
+Đã nhận
+Đã nhận tiền
+Đã phát hành
+Đã quá giờ khởi hành dự kiến.
+Đã thanh toán
+Đã thêm theo bảng giá
+Đã thông quan
+Đã trả
+Đã từ chối
+Đã về giao diện mặc định.
+Đã xoá
+Đã xoá file
+Đã xác nhận
+Đã xác nhận đơn
+Đã xếp lịch
+Đã xếp xe
+Đã đánh dấu đã đọc
+Đã đóng
+Đã đóng lô
+Đã đặt chỗ
+Đã đặt làm giao diện mặc định của công ty.
+Đã đặt làm trang tổng quan mặc định của công ty (người chưa tự tuỳ chỉnh sẽ thấy bố cục này).
+Đã đặt lại mật khẩu. Người dùng phải đổi khi đăng nhập.
+Đã đến
+Đã đến nơi
+Đã đổi mật khẩu. Vui lòng đăng nhập lại.
+Đóng
+Đóng lô
+Đúng hẹn
+Đăng kiểm
+Đăng nhập
+Đăng nhập dành cho nhân viên
+Đăng nhập gần nhất
+Đăng nhập sai
+Đăng nhập · Quản lý vận chuyển
+Đăng xuất
+Đơn
+Đơn / chuyến
+Đơn / cont
+Đơn chưa có doanh thu. Ghi cước trước khi hoàn tất.
+Đơn chưa xác nhận hoặc đã đóng.
+Đơn chưa được xếp chuyến xe.
+Đơn chờ xác nhận
+Đơn chờ xác nhận, chờ xếp xe, chi phí chờ duyệt, giấy tờ sắp hết hạn...
+Đơn chờ xếp chuyến
+Đơn có hẹn
+Đơn giao trong kỳ có hẹn giao: đúng hẹn, trễ, số giờ trễ trung bình.
+Đơn giao trong kỳ có lãi gộp dưới 5% doanh thu hoặc lỗ.
+Đơn giao trong ngày
+Đơn giao trễ trong kỳ và đơn đang quá hạn chưa giao.
+Đơn giao, đúng hẹn, doanh thu, lãi gộp, xu hướng 6 tháng, khách hàng lớn, đội xe.
+Đơn giá
+Đơn giá phải lớn hơn 0.
+Đơn huỷ
+Đơn hàng
+Đơn hàng · điều phối · đội xe · hàng quốc tế · công nợ, cho cả vận chuyển trong nước và xuất nhập khẩu.
+Đơn không thuộc lô này.
+Đơn lãi dưới 5%
+Đơn lãi thấp (dưới 5%)
+Đơn quốc tế chờ lập lô
+Đơn trong lô
+Đơn trễ hẹn
+Đơn trễ hẹn chi tiết
+Đơn trễ hẹn giao
+Đơn tạo trong kỳ: số đơn, kiện, kg, m³, số đơn huỷ.
+Đơn đang vận chuyển
+Đơn đang vận chuyển hoặc đã xong, không sửa được thông tin hàng.
+Đơn đã gửi, vui lòng liên hệ để thay đổi.
+Đơn đã hoàn tất
+Đơn đã hoàn tất, chỉ kế toán sửa được phí.
+Đơn đã huỷ.
+Đơn đã lên bảng kê công nợ, không huỷ được.
+Đơn đã xác nhận, vui lòng liên hệ để huỷ.
+Đơn đã xếp chuyến / lô hoặc đã chạy. Gỡ khỏi chuyến trước khi huỷ.
+Đơn đã xếp chuyến / lô. Gỡ khỏi chuyến trước khi đổi tuyến hoặc phương thức.
+Đơn đã được xác nhận hoặc đã huỷ.
+Đường biển, hàng không, đường bộ qua biên giới, chuyển phát nhanh
+Đại lý
+Đại lý / co-loader
+Đại lý hải quan
+Đại lý đầu nước ngoài
+Đầu kéo 20ft
+Đầu kéo 40ft
+Đặt giao diện đang chọn làm mặc định
+Đặt làm mặc định công ty
+Đặt lại mật khẩu
+Đến
+Đến kho / cảng xuất
+Đến ngày
+Đến nơi thực tế
+Để 1 thì lấy tỷ giá đã nhập theo ngày
+Để trống thì dùng địa chỉ của địa điểm
+Địa chỉ
+Địa chỉ IP
+Địa chỉ giao hàng
+Địa chỉ lấy hàng
+Địa điểm
+Định mức
+Định mức L/100 km
+Đỏ
+Đối tác
+Đối tác không hợp lệ.
+Đối tượng
+Đồng hồ km
+Đồng ý
+Đổ nhiên liệu
+Đổi giao diện sáng / tối
+Đổi mật khẩu
+Đổi sáng tối
+Đổi xe, giờ chạy
+Đội xe
+Đội xe & tài xế
+Đội xe trong tháng
+Đủ
+điểm dừng
+đã duyệt
+đã hết hạn
+đã khởi hành
+đã đến
+đơn hàng
+đơn trong lô
+đối tác
+Ảnh và chữ ký
+Ảnh và chữ ký giao hàng
+Ở menu bên trái/phải: bấm tiêu đề nhóm để thu gọn hoặc mở rộng từng nhóm. Trạng thái menu được nhớ cho lần sau.

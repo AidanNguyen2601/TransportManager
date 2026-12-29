@@ -1,23 +1,58 @@
 @inherits LayoutComponentBase
-@implements IDisposable
+@implements IAsyncDisposable
 @inject ICurrentUser Me
 @inject MyNotifications Notifications
 @inject UiState Ui
+@inject UiPrefs Prefs
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject IDialogService Dialogs
 
-<MudThemeProvider Theme="Theme" />
+<MudThemeProvider @ref="_provider" Theme="_theme" IsDarkMode="_dark" />
 <MudPopoverProvider />
 <MudDialogProvider CloseButton="true" />
 <MudSnackbarProvider />
+<style>html { font-size: @(A.FontSize)px; }</style>
 
-<MudLayout>
+@if (!Prefs.Loaded) { <MudProgressLinear Indeterminate Color="Color.Primary" /> return; }
+
+<MudLayout Class="@($"menu-{A.Menu}{(Mini ? " menu-mini" : "")}")">
     <MudAppBar Elevation="0" Class="appbar" Dense="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="() => _drawer = !_drawer" />
-        <a href="/" class="brand"><span class="brand-mark">V</span><span>Quản lý vận chuyển</span></a>
+        @if (Bottom) { }
+        else if (Top)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" Class="d-md-none" OnClick="() => _mobileOpen = !_mobileOpen" aria-label="Mở menu" />
+        }
+        else
+        {
+            <MudTooltip Text="@(Mini ? "Mở rộng menu (Alt + M)" : "Thu nhỏ menu (Alt + M)")">
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleMiniAsync" aria-label="Thu nhỏ hoặc mở rộng menu" />
+            </MudTooltip>
+        }
+        <a href="/" class="brand"><span class="brand-mark">V</span><span class="brand-text">Quản lý vận chuyển</span></a>
+        @if (Top)
+        {
+            <nav class="top-nav d-none d-md-flex">
+                <MudButton Href="/" Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" StartIcon="@NavMenu.Home.Icon" Class="@TopClass(NavMenu.Home.Href)">@NavMenu.Home.Title</MudButton>
+                @foreach (var g in _groups)
+                {
+                    <MudMenu Label="@g.Title" StartIcon="@g.Icon" EndIcon="@Icons.Material.Filled.ArrowDropDown" Color="Color.Inherit" Size="Size.Small" Dense="true"
+                             AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="@(g.Items.Any(i => IsActive(i.Href)) ? "top-active" : "")">
+                        @foreach (var i in g.Items) { <MudMenuItem Href="@i.Href" Icon="@i.Icon">@i.Title</MudMenuItem> }
+                    </MudMenu>
+                }
+            </nav>
+        }
         <MudSpacer />
+        <MudTooltip Text="@(_dark ? "Chuyển giao diện sáng (Alt + T)" : "Chuyển giao diện tối (Alt + T)")">
+            <MudIconButton Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" Color="Color.Inherit" OnClick="ToggleDarkAsync" aria-label="Đổi sáng tối" />
+        </MudTooltip>
+        <MudTooltip Text="@(Lang == "en" ? "Tiếng Việt" : "English")">
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" OnClick="ToggleLangAsync" Class="lang-btn" aria-label="Đổi ngôn ngữ">@(Lang == "en" ? "VI" : "EN")</MudButton>
+        </MudTooltip>
         <MudTooltip Text="Thông báo">
             <MudBadge Content="_unread" Visible="_unread > 0" Color="Color.Error" Overlap="true" Bordered="true">
-                <MudIconButton Icon="@Icons.Material.Outlined.Notifications" Color="Color.Inherit" Href="/notifications" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Notifications" Color="Color.Inherit" Href="/notifications" aria-label="Thông báo" />
             </MudBadge>
         </MudTooltip>
         <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-2">
@@ -27,111 +62,258 @@
             </ActivatorContent>
             <ChildContent>
                 <MudMenuItem Icon="@Icons.Material.Outlined.Person" Href="/profile">Hồ sơ & mật khẩu</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.Palette" Href="/settings/appearance">Giao diện</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.Keyboard" OnClick="ShowShortcuts">Phím tắt</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Outlined.MenuBook" Href="/help">Hướng dẫn sử dụng</MudMenuItem>
+                <MudDivider />
                 <MudMenuItem Icon="@Icons.Material.Outlined.Logout" Href="/account/logout" ForceLoad="true">Đăng xuất</MudMenuItem>
             </ChildContent>
         </MudMenu>
     </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="drawer">
-        <MudNavMenu Dense="true" Class="nav">
-            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard">Tổng quan</MudNavLink>
-            @if (Any(Permissions.SalesView, Permissions.OrderView, Permissions.PartnerManage))
+    @if (Top)
+    {
+        <MudDrawer @bind-Open="_mobileOpen" Variant="DrawerVariant.Temporary" Elevation="1" Class="drawer">
+            @NavTree
+        </MudDrawer>
+    }
+    else if (!Bottom)
+    {
+        <MudDrawer Open="!Mini" OpenChanged="v => SetMiniAsync(!v)" Variant="DrawerVariant.Mini" Anchor="@(A.Menu == "right" ? Anchor.End : Anchor.Start)"
+                   ClipMode="DrawerClipMode.Always" Elevation="0" Class="drawer">
+            @if (Mini)
             {
-                <div class="nav-section">KINH DOANH</div>
-                @if (Me.HasPermission(Permissions.OrderView)) { <MudNavLink Href="/orders" Icon="@Icons.Material.Outlined.Inventory2">Đơn hàng</MudNavLink> }
-                @if (Me.HasPermission(Permissions.SalesView))
-                {
-                    <MudNavLink Href="/quotes" Icon="@Icons.Material.Outlined.RequestQuote">Báo giá</MudNavLink>
-                    <MudNavLink Href="/rates" Icon="@Icons.Material.Outlined.PriceChange">Bảng giá</MudNavLink>
-                }
-                @if (Any(Permissions.PartnerManage, Permissions.SalesView, Permissions.FinanceView)) { <MudNavLink Href="/partners" Icon="@Icons.Material.Outlined.Handshake">Khách hàng & đối tác</MudNavLink> }
+                <MudNavMenu Dense="true" Class="nav nav-mini">
+                    <MudTooltip Text="@NavMenu.Home.Title" Placement="@TipSide"><MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@NavMenu.Home.Icon">@NavMenu.Home.Title</MudNavLink></MudTooltip>
+                    @foreach (var g in _groups)
+                    {
+                        <MudDivider Class="my-1" />
+                        @foreach (var i in g.Items)
+                        {
+                            <MudTooltip Text="@($"{g.Title} › {i.Title}")" Placement="@TipSide"><MudNavLink Href="@i.Href" Icon="@i.Icon">@i.Title</MudNavLink></MudTooltip>
+                        }
+                    }
+                </MudNavMenu>
             }
-            @if (Any(Permissions.DispatchView, Permissions.FleetManage))
+            else
             {
-                <div class="nav-section">VẬN TẢI</div>
-                @if (Me.HasPermission(Permissions.DispatchView))
-                {
-                    <MudNavLink Href="/dispatch" Icon="@Icons.Material.Outlined.AltRoute">Điều phối</MudNavLink>
-                    <MudNavLink Href="/trips" Icon="@Icons.Material.Outlined.LocalShipping">Chuyến xe</MudNavLink>
-                    <MudNavLink Href="/expenses" Icon="@Icons.Material.Outlined.Receipt">Chi phí tài xế</MudNavLink>
-                }
-                <MudNavLink Href="/fleet" Icon="@Icons.Material.Outlined.DirectionsCar">Đội xe & tài xế</MudNavLink>
+                <div class="nav-tools">
+                    <MudTooltip Text="Thu gọn tất cả (Alt + [)"><MudIconButton Icon="@Icons.Material.Outlined.UnfoldLess" Size="Size.Small" OnClick="CollapseAllAsync" aria-label="Thu gọn tất cả" /></MudTooltip>
+                    <MudTooltip Text="Mở rộng tất cả (Alt + ])"><MudIconButton Icon="@Icons.Material.Outlined.UnfoldMore" Size="Size.Small" OnClick="ExpandAllAsync" aria-label="Mở rộng tất cả" /></MudTooltip>
+                    <MudSpacer />
+                    <MudTooltip Text="Thu nhỏ menu (Alt + M)">
+                        <MudIconButton Icon="@(A.Menu == "right" ? Icons.Material.Outlined.KeyboardDoubleArrowRight : Icons.Material.Outlined.KeyboardDoubleArrowLeft)" Size="Size.Small" OnClick="ToggleMiniAsync" aria-label="Thu nhỏ menu" />
+                    </MudTooltip>
+                </div>
+                @NavTree
             }
-            @if (Me.HasPermission(Permissions.ForwardingView))
-            {
-                <div class="nav-section">QUỐC TẾ</div>
-                <MudNavLink Href="/shipments" Icon="@Icons.Material.Outlined.DirectionsBoat">Lô hàng quốc tế</MudNavLink>
-            }
-            @if (Any(Permissions.FinanceView, Permissions.ReportView))
-            {
-                <div class="nav-section">TÀI CHÍNH</div>
-                @if (Me.HasPermission(Permissions.FinanceView))
-                {
-                    <MudNavLink Href="/finance/receivable" Icon="@Icons.Material.Outlined.CallReceived">Phải thu</MudNavLink>
-                    <MudNavLink Href="/finance/payable" Icon="@Icons.Material.Outlined.CallMade">Phải trả</MudNavLink>
-                    <MudNavLink Href="/finance/payments" Icon="@Icons.Material.Outlined.Payments">Thanh toán</MudNavLink>
-                }
-                <MudNavLink Href="/finance/ageing" Icon="@Icons.Material.Outlined.HourglassBottom">Tuổi nợ</MudNavLink>
-                @if (Me.HasPermission(Permissions.ReportView)) { <MudNavLink Href="/reports" Icon="@Icons.Material.Outlined.BarChart">Báo cáo</MudNavLink> }
-            }
-            <div class="nav-section">THIẾT LẬP</div>
-            <MudNavLink Href="/catalog" Icon="@Icons.Material.Outlined.Settings">Thiết lập</MudNavLink>
-            @if (Me.HasPermission(Permissions.AdminUsers)) { <MudNavLink Href="/admin/users" Icon="@Icons.Material.Outlined.ManageAccounts">Nhân viên</MudNavLink> }
-            @if (Me.HasPermission(Permissions.AdminRoles)) { <MudNavLink Href="/admin/roles" Icon="@Icons.Material.Outlined.AdminPanelSettings">Vai trò & quyền</MudNavLink> }
-            @if (Me.HasPermission(Permissions.AdminAudit)) { <MudNavLink Href="/admin/audit" Icon="@Icons.Material.Outlined.History">Nhật ký hệ thống</MudNavLink> }
-        </MudNavMenu>
-    </MudDrawer>
+        </MudDrawer>
+    }
 
     <MudMainContent>
         <div class="content">
             @Body
         </div>
     </MudMainContent>
+    @if (Bottom)
+    {
+        @* menu dưới cùng: thanh cố định ở đáy, bấm nhóm thì danh sách chức năng mở lên trên *@
+        <nav class="bottom-nav">
+            <a href="/" class="@($"bottom-item {(IsActive("/") ? "active" : "")}")"><MudIcon Icon="@NavMenu.Home.Icon" /><span>@NavMenu.Home.Title</span></a>
+            @foreach (var g in _groups)
+            {
+                var key = g.Key;
+                <button type="button" class="@($"bottom-item {(g.Items.Any(i => IsActive(i.Href)) || _bottomOpen == key ? "active" : "")}")" aria-expanded="@(_bottomOpen == key)"
+                        @onclick="() => _bottomOpen = _bottomOpen == key ? null : key"><MudIcon Icon="@g.Icon" /><span>@g.Title</span></button>
+            }
+        </nav>
+        @if (_groups.FirstOrDefault(g => g.Key == _bottomOpen) is { } open)
+        {
+            <div class="bottom-overlay" @onclick="() => _bottomOpen = null"></div>
+            <div class="bottom-panel" role="menu">
+                <div class="bottom-panel-title">@open.Title</div>
+                @foreach (var i in open.Items) { <a href="@i.Href" role="menuitem" class="@(IsActive(i.Href) ? "active" : "")" @onclick="() => _bottomOpen = null"><MudIcon Icon="@i.Icon" Size="Size.Small" />@i.Title</a> }
+            </div>
+        }
+    }
 </MudLayout>
 
 @code {
-    private bool _drawer = true;
+    private MudThemeProvider? _provider;
+    private MudTheme _theme = ThemeFactory.Build(new Appearance());
+    private bool _dark, _systemDark, _mobileOpen;
+    private string? _bottomOpen;
     private int _unread;
     private Timer? _timer;
+    private List<NavGroup> _groups = [];
+    private DotNetObjectReference<MainLayout>? _ref;
+    private string? _themeFor;
 
-    private static readonly MudTheme Theme = new()
+    private Appearance A => Prefs.Appearance;
+    private bool Top => A.Menu == "top";
+    private bool Bottom => A.Menu == "bottom";
+    private bool Mini => !Top && !Bottom && Prefs.Nav.Mini;
+    private Placement TipSide => A.Menu == "right" ? Placement.Left : Placement.Right;
+
+    private RenderFragment NavTree => __builder =>
     {
-        PaletteLight = new PaletteLight
-        {
-            Primary = "#1565C0", Secondary = "#00897B", Tertiary = "#E65100",
-            AppbarBackground = "#0D3B66", AppbarText = "#FFFFFF",
-            Background = "#F4F6F9", Surface = "#FFFFFF", DrawerBackground = "#FFFFFF",
-            TextPrimary = "#1F2937", TextSecondary = "#5B6472", Divider = "#E3E7ED", LinesDefault = "#E3E7ED"
-        },
-        Typography = new Typography
-        {
-            Default = new DefaultTypography { FontFamily = ["Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"], FontSize = ".875rem" }
-        },
-        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "6px", DrawerWidthLeft = "250px" }
+        <MudNavMenu Dense="true" Class="nav">
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@NavMenu.Home.Icon">@NavMenu.Home.Title</MudNavLink>
+            @foreach (var g in _groups)
+            {
+                var key = g.Key;
+                <MudNavGroup Title="@g.Title" Icon="@g.Icon" Expanded="@(!Prefs.Nav.Collapsed.Contains(key))" ExpandedChanged="v => SetGroupAsync(key, v)">
+                    @foreach (var i in g.Items) { <MudNavLink Href="@i.Href" Icon="@i.Icon">@i.Title</MudNavLink> }
+                </MudNavGroup>
+            }
+        </MudNavMenu>
     };
-
-    private bool Any(params string[] perms) => perms.Any(Me.HasPermission);
 
     protected override async Task OnInitializedAsync()
     {
         Ui.Changed += OnUiChanged;
+        Prefs.Changed += OnPrefsChanged;
         Nav.LocationChanged += OnLocationChanged;
+        _groups = NavMenu.Build(Me);
+        await Prefs.LoadAsync();
+        if (SyncLanguage()) return;
+        ApplyTheme();
         await RefreshUnread();
         _timer = new Timer(async _ => { await RefreshUnread(); await InvokeAsync(StateHasChanged); }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _ref = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync("tmUi.shortcuts", _ref);
+            if (_provider is not null)
+            {
+                _systemDark = await _provider.GetSystemDarkModeAsync();
+                await _provider.WatchSystemDarkModeAsync(d => { _systemDark = d; ApplyTheme(); return InvokeAsync(StateHasChanged); });
+                if (A.Mode == "system") { ApplyTheme(); StateHasChanged(); }
+            }
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void ApplyTheme()
+    {
+        var a = A;
+        var sig = $"{a.Primary}|{a.Font}";
+        if (_themeFor != sig) { _theme = ThemeFactory.Build(a); _themeFor = sig; }
+        _dark = a.IsDark(_systemDark);
+    }
+
+    private bool IsActive(string href) => href == "/" ? Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0] == "" : ("/" + Nav.ToBaseRelativePath(Nav.Uri)).StartsWith(href, StringComparison.OrdinalIgnoreCase);
+    private string? TopClass(string href) => IsActive(href) ? "top-active" : null;
+
+    // ---------- menu ----------
+    private Task ToggleMiniAsync() => SetMiniAsync(!Prefs.Nav.Mini);
+
+    private async Task SetMiniAsync(bool mini)
+    {
+        if (Prefs.Nav.Mini == mini) return;
+        Prefs.Nav.Mini = mini;
+        await Prefs.SaveNavAsync();
+    }
+
+    private async Task SetGroupAsync(string key, bool expanded)
+    {
+        var changed = expanded ? Prefs.Nav.Collapsed.Remove(key) : Prefs.Nav.Collapsed.Add(key);
+        if (changed) await Prefs.SaveNavAsync();
+    }
+
+    private async Task CollapseAllAsync()
+    {
+        Prefs.Nav.Collapsed = [.. _groups.Select(g => g.Key)];
+        if (Prefs.Nav.Mini) Prefs.Nav.Mini = false;
+        await Prefs.SaveNavAsync();
+    }
+
+    private async Task ExpandAllAsync()
+    {
+        Prefs.Nav.Collapsed = [];
+        if (Prefs.Nav.Mini) Prefs.Nav.Mini = false;
+        await Prefs.SaveNavAsync();
+    }
+
+    private static string Lang => TransportManager.Web.Api.Languages.Current;
+
+    /// <summary>Đổi ngôn ngữ: lưu lựa chọn theo người dùng rồi tải lại trang qua /culture (đặt cookie).</summary>
+    private async Task ToggleLangAsync()
+    {
+        var a = A.Clone();
+        a.Lang = Lang == "en" ? "vi" : "en";
+        try { await Prefs.SaveAppearanceAsync(a); } catch (AppException) { }
+        GoCulture(a.Lang);
+    }
+
+    private void GoCulture(string lang, bool sync = false)
+    {
+        var r = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        if (sync) r += (r.Contains('?') ? "&" : "?") + "lang=1";
+        Nav.NavigateTo($"/culture?c={lang}&r={Uri.EscapeDataString(r)}", forceLoad: true);
+    }
+
+    /// <summary>Đăng nhập ở máy khác: ngôn ngữ đã lưu theo người dùng khác cookie thì chuyển một lần (tham số lang=1 chặn lặp).</summary>
+    private bool SyncLanguage()
+    {
+        if (A.Lang is null || A.Lang == Lang || Nav.Uri.Contains("lang=1")) return false;
+        GoCulture(A.Lang, sync: true);
+        return true;
+    }
+
+    private async Task ToggleDarkAsync()
+    {
+        var a = A.Clone();
+        a.Mode = _dark ? "light" : "dark";
+        try { await Prefs.SaveAppearanceAsync(a); }
+        catch (AppException) { Prefs.Preview(a); }
+    }
+
+    private async Task ShowShortcuts()
+    {
+        var rows = string.Concat(NavMenu.Shortcuts.Select(s => $"<tr><td><kbd>{s.Keys}</kbd></td><td>{s.What}</td></tr>"));
+        await Dialogs.ShowMessageBoxAsync("Phím tắt", new MarkupString($"<table class=\"shortcuts\">{rows}</table>"), yesText: "Đóng");
+    }
+
+    [JSInvokable]
+    public async Task OnShortcut(string name)
+    {
+        await InvokeAsync(async () =>
+        {
+            switch (name)
+            {
+                case "menu": if (Top) _mobileOpen = !_mobileOpen; else if (!Bottom) await ToggleMiniAsync(); break;
+                case "collapse": if (!Top && !Bottom) await CollapseAllAsync(); break;
+                case "expand": if (!Top && !Bottom) await ExpandAllAsync(); break;
+                case "theme": await ToggleDarkAsync(); break;
+                case "help": await ShowShortcuts(); break;
+            }
+            StateHasChanged();
+        });
+    }
+
+    // ---------- thông báo, sự kiện ----------
     private async Task RefreshUnread()
     {
         try { if (Me.IsAuthenticated) _unread = await Notifications.UnreadCountAsync(); } catch { /* bỏ qua lỗi tạm thời */ }
     }
 
+    private void OnPrefsChanged() => _ = InvokeAsync(() => { ApplyTheme(); StateHasChanged(); });
     private void OnUiChanged() => _ = InvokeAsync(async () => { await RefreshUnread(); StateHasChanged(); });
-    private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => OnUiChanged();
+    private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) { _mobileOpen = false; _bottomOpen = null; OnUiChanged(); }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Ui.Changed -= OnUiChanged;
+        Prefs.Changed -= OnPrefsChanged;
         Nav.LocationChanged -= OnLocationChanged;
         _timer?.Dispose();
+        try { await JS.InvokeVoidAsync("tmUi.unshortcuts"); } catch (JSDisconnectedException) { } catch (InvalidOperationException) { }
+        _ref?.Dispose();
     }
 }

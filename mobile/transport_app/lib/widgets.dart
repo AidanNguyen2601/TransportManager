@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,7 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
           const SizedBox(height: 12),
           Text('$_error', textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          FilledButton.tonal(onPressed: () { setState(() => _loading = true); _reload(); }, child: const Text('Thử lại')),
+          FilledButton.tonal(onPressed: () { setState(() => _loading = true); _reload(); }, child: Text(tr('Thử lại'))),
         ]),
       ),
     );
@@ -142,11 +143,11 @@ class Stat extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: color ?? Theme.of(context).colorScheme.primary))),
-              const SizedBox(height: 2),
-              Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              SizedBox(height: 2),
+              Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.black54)),
             ]),
           ),
         ),
@@ -160,8 +161,8 @@ class StatGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GridView(
         shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: 86, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        physics: NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: 86, crossAxisSpacing: 10, mainAxisSpacing: 10),
         children: children,
       );
 }
@@ -174,26 +175,26 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
     if (success != null) messenger.showSnackBar(SnackBar(content: Text(success)));
     return true;
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'Có lỗi: $e'), backgroundColor: Colors.red.shade700));
+    messenger.showSnackBar(SnackBar(content: Text(e is ApiException ? tr(e.message) : trf('Có lỗi: {0}', [e])), backgroundColor: Colors.red.shade700));
     return false;
   }
 }
 
-Future<bool> confirmDialog(BuildContext context, String message, {String yes = 'Đồng ý'}) async =>
+Future<bool> confirmDialog(BuildContext context, String message, {String? yes}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Huỷ'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes ?? tr('Đồng ý'))),
         ],
       ),
     ) ==
     true;
 
 /// Hộp nhập một dòng. Trả về null nếu huỷ.
-Future<String?> promptDialog(BuildContext context, String title, String label, {String yes = 'Gửi', bool number = false, String? initial}) {
+Future<String?> promptDialog(BuildContext context, String title, String label, {String? yes, bool number = false, String? initial}) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -201,8 +202,8 @@ Future<String?> promptDialog(BuildContext context, String title, String label, {
       title: Text(title),
       content: TextField(controller: c, autofocus: true, keyboardType: number ? TextInputType.number : TextInputType.text, decoration: InputDecoration(labelText: label)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(yes)),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Huỷ'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(yes ?? tr('Gửi'))),
       ],
     ),
   );
@@ -297,8 +298,8 @@ Future<(Uint8List, String)?> pickPhoto(BuildContext context) async {
     context: context,
     builder: (c) => SafeArea(
       child: Wrap(children: [
-        ListTile(leading: const Icon(Icons.photo_camera), title: const Text('Chụp ảnh'), onTap: () => Navigator.pop(c, ImageSource.camera)),
-        ListTile(leading: const Icon(Icons.photo_library), title: const Text('Chọn từ thư viện'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
+        ListTile(leading: const Icon(Icons.photo_camera), title: Text(tr('Chụp ảnh')), onTap: () => Navigator.pop(c, ImageSource.camera)),
+        ListTile(leading: const Icon(Icons.photo_library), title: Text(tr('Chọn từ thư viện')), onTap: () => Navigator.pop(c, ImageSource.gallery)),
       ]),
     ),
   );
@@ -325,7 +326,7 @@ Future<void> openUri(BuildContext context, Uri uri) async {
   try {
     if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
   } catch (_) {}
-  messenger.showSnackBar(const SnackBar(content: Text('Không mở được liên kết trên thiết bị này.')));
+  messenger.showSnackBar(SnackBar(content: Text(tr('Không mở được liên kết trên thiết bị này.'))));
 }
 
 Uri mapUri(String address) => Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': address});
@@ -363,4 +364,17 @@ class DateTimeField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Chọn ngôn ngữ app. Đổi thì app mở lại màn hình chính (xem main.dart) để mọi chữ đổi ngay.
+class LanguageSwitch extends StatelessWidget {
+  const LanguageSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<String>(
+        segments: const [ButtonSegment(value: 'vi', label: Text('Tiếng Việt')), ButtonSegment(value: 'en', label: Text('English'))],
+        selected: {lang.value},
+        showSelectedIcon: false,
+        onSelectionChanged: (s) => setLang(s.first),
+      );
 }

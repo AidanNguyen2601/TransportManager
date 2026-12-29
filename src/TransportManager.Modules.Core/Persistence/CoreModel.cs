@@ -63,6 +63,24 @@ public static class CoreModel
             e.HasIndex(x => x.At);
             e.HasIndex(x => new { x.EntityType, x.EntityId });
             e.Property(x => x.Changes).HasColumnType("jsonb");
+            e.Property(x => x.IpAddress).HasMaxLength(64);
+            e.Property(x => x.Action).HasMaxLength(30);
+            e.HasIndex(x => new { x.UserId, x.At });
+        });
+        mb.Entity<CustomReport>(e =>
+        {
+            e.ToTable("custom_reports", "core");
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Group).HasMaxLength(100);
+            e.Property(x => x.ParamsJson).HasColumnType("jsonb");
+        });
+        mb.Entity<UserPreference>(e =>
+        {
+            e.ToTable("user_preferences", "core");
+            e.HasKey(x => new { x.UserId, x.Key });
+            e.Property(x => x.Key).HasMaxLength(100);
+            e.Property(x => x.Value).HasColumnType("jsonb");
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         mb.Entity<SystemSetting>(e =>
         {

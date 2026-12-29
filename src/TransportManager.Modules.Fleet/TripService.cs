@@ -420,7 +420,7 @@ public sealed class TripService(IAppDbFactory dbf, ICurrentUser me, IClock clock
 
     public async Task DecideExpenseAsync(Guid id, bool approve, string? reason, CancellationToken ct = default)
     {
-        me.Require(Permissions.DispatchManage);
+        me.Require(Permissions.DispatchApprove);
         if (!approve && string.IsNullOrWhiteSpace(reason)) throw new ValidationException("Nhập lý do từ chối.");
         await using var db = dbf.Create();
         var e = await db.Set<DriverExpense>().Include(x => x.Trip).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("chi phí");

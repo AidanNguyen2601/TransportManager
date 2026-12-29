@@ -17,6 +17,8 @@ namespace TransportManager.Infrastructure.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser? currentUser = null) : DbContext(options), IAppDb
 {
     private static readonly HashSet<string> SensitiveProps = ["PasswordHash", "SecurityStamp", "IdNumber"];
+    /// <summary>Trường đổi theo mỗi lần đăng nhập: đã có dòng nhật ký Đăng nhập / Đăng nhập sai riêng nên không ghi thay đổi.</summary>
+    private static readonly HashSet<string> LoginNoiseProps = ["LastLoginAt", "FailedLoginCount"];
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -70,6 +72,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
                 var name = p.Metadata.Name;
                 if (name is nameof(Entity.CreatedAt) or nameof(Entity.UpdatedAt) or nameof(Entity.CreatedBy) or nameof(Entity.UpdatedBy)) continue;
                 if (e.State == EntityState.Modified && !p.IsModified) continue;
+                if (e.State == EntityState.Modified && LoginNoiseProps.Contains(name)) continue;
                 if (e.State == EntityState.Modified && Equals(p.OriginalValue, p.CurrentValue)) continue;
                 var value = SensitiveProps.Contains(name) ? "***" : (e.State == EntityState.Deleted ? p.OriginalValue : p.CurrentValue);
                 changes[name] = e.State == EntityState.Modified ? new { from = SensitiveProps.Contains(name) ? "***" : p.OriginalValue, to = value } : value;
@@ -78,7 +81,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
             list.Add(new AuditEntry
             {
                 At = now, UserId = uid, UserName = currentUser?.UserName, Action = e.State.ToString(), EntityType = type.Name,
-                EntityId = KeyOf(e), Changes = JsonSerializer.Serialize(changes)
+                EntityId = KeyOf(e), Changes = JsonSerializer.Serialize(changes), IpAddress = currentUser?.IpAddress
             });
         }
         return list;

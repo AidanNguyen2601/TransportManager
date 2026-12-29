@@ -10,11 +10,18 @@
         <div class="toolbar"><MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; return First(); }" Placeholder="Số bảng kê, đối tác, mã thanh toán" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" />
             <MudSelect T="StatementStatus?" Value="_status" ValueChanged="s => { _status = s; return First(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<StatementStatus>()) { <MudSelectItem T="StatementStatus?" Value="s">@StatementService.StatusName(s)</MudSelectItem> }</MudSelect>
             <MudSwitch T="bool" Value="_overdue" ValueChanged="v => { _overdue = v; return First(); }" Label="Chỉ quá hạn" Color="Color.Error" /></div>
-        @if (_data?.Items.Count == 0) { <Empty Text="Chưa có bảng kê." /> }
-        <MudSimpleTable Dense="true" Hover="true" Class="clickable"><thead><tr><th>Bảng kê</th><th>@(_ar ? "Khách hàng" : "Nhà cung cấp")</th><th>Hạn thanh toán</th><th class="num">Tổng</th><th class="num">Đã trả</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead><tbody>
-        @foreach (var s in _data?.Items ?? []) { <tr @onclick='() => Nav.NavigateTo($"/finance/statements/{s.Id}")'><td><b>@s.Code</b><br /><small class="muted">@Fmt.D(s.Date)</small></td><td>@s.PartnerName</td><td class="@(s.Overdue ? "text-error" : "")">@Fmt.D(s.DueDate) @(s.Overdue ? "quá hạn" : "")</td><td class="num nowrap">@Fmt.Money(s.Total)</td><td class="num nowrap">@Fmt.Money(s.Paid)</td><td class="num nowrap"><b>@Fmt.Money(s.Remaining)</b></td><td><StatusChip Value="L.Of(s.Status)" />@if (s.HasPending) { <StatusChip Text="Chờ đối soát" Color="Color.Warning" /> }</td></tr> }
-        </tbody></MudSimpleTable>
-        @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+        
+        <DataTable T="StatementRow" Id="statements" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClick='s => Nav.NavigateTo($"/finance/statements/{s.Id}")' EmptyText="Chưa có bảng kê.">
+            <Columns>
+                <Col Key="code" Title="Bảng kê"><b>@context.Code</b><br /><small class="muted">@Fmt.D(context.Date)</small></Col>
+                <Col Key="partner" Title="@(_ar ? "Khách hàng" : "Nhà cung cấp")">@context.PartnerName</Col>
+                <Col Key="due" Title="Hạn thanh toán"><span class="@(context.Overdue ? "text-error" : "")">@Fmt.D(context.DueDate) @(context.Overdue ? "quá hạn" : "")</span></Col>
+                <Col Key="total" Title="Tổng" Class="num nowrap">@Fmt.Money(context.Total)</Col>
+                <Col Key="paid" Title="Đã trả" Class="num nowrap">@Fmt.Money(context.Paid)</Col>
+                <Col Key="remaining" Title="Còn lại" Class="num nowrap"><b>@Fmt.Money(context.Remaining)</b></Col>
+                <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" />@if (context.HasPending) { <StatusChip Text="Chờ đối soát" Color="Color.Warning" /> }</Col>
+            </Columns>
+        </DataTable>
     </MudTabPanel>
     <MudTabPanel Text="@($"Chưa lên bảng kê ({_unbilled.Count})")">
         @if (_ar) { <MudSwitch T="bool" Value="_running" ValueChanged="v => { _running = v; return LoadUnbilled(); }" Label="Gồm cả đơn chưa giao" Color="Color.Primary" /> }
@@ -32,13 +39,13 @@
 @code {
     [SupplyParameterFromQuery(Name = "overdue")] public string? OverdueQ { get; set; }
     private bool _ar = true, _overdue, _running, _open; private StatementKind Kind => _ar ? StatementKind.Receivable : StatementKind.Payable;
-    private PagedResult<StatementRow>? _data; private List<UnbilledPartner> _unbilled = []; private List<UnbilledCharge> _charges = []; private readonly HashSet<Guid> _sel = []; private UnbilledPartner? _partner; private string? _search, _note; private StatementStatus? _status; private DateOnly? _date = Fmt.Today; private int _page = 1;
-    protected override async Task OnInitializedAsync() { if (!Can(Permissions.FinanceView)) { Denied = true; return; } _overdue = OverdueQ == "true"; _ar = !Nav.Uri.Contains("/payable"); Nav.LocationChanged += Moved; await Reload(); await LoadUnbilled(); }
+    private PagedResult<StatementRow>? _data; private List<UnbilledPartner> _unbilled = []; private List<UnbilledCharge> _charges = []; private readonly HashSet<Guid> _sel = []; private UnbilledPartner? _partner; private string? _search, _note; private StatementStatus? _status; private DateOnly? _date = Fmt.Today; private int _page = 1, _size = 20;
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.FinanceView)) { Denied = true; return; } _overdue = OverdueQ == "true"; _ar = !Nav.Uri.Contains("/payable"); Nav.LocationChanged += Moved; _size = await PageSizeOf("statements"); await Reload(); await LoadUnbilled(); }
     // hai đường dẫn dùng chung một trang: đổi phải thu ↔ phải trả thì nạp lại
     private void Moved(object? s, LocationChangedEventArgs e) { var ar = e.Location.Contains("/finance/receivable"); if ((ar || e.Location.Contains("/finance/payable")) && ar != _ar) { _ar = ar; _page = 1; _status = null; _overdue = false; _search = null; _ = InvokeAsync(async () => { await Reload(); await LoadUnbilled(); StateHasChanged(); }); } }
     public void Dispose() => Nav.LocationChanged -= Moved;
     private Task First() { _page = 1; return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(Kind, _status, _overdue, _search, _page));
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(Kind, _status, _overdue, _search, _page, _size));
     private async Task LoadUnbilled() => _unbilled = await Load(() => Svc.UnbilledPartnersAsync(Kind, _running)) ?? [];
     private async Task Pick(UnbilledPartner p) { _partner = p; _charges = await Load(() => Svc.UnbilledChargesAsync(Kind, p.PartnerId, _running)) ?? []; _sel.Clear(); foreach (var c in _charges) _sel.Add(c.Id); _open = true; }
     private async Task Create() { Guid id = default; if (await Run(async () => id = await Svc.CreateAsync(Kind, _partner!.PartnerId, [.. _sel], _date ?? Fmt.Today, _note), "Đã lập bảng kê")) Nav.NavigateTo($"/finance/statements/{id}"); }

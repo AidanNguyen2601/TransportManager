@@ -1,0 +1,1228 @@
+1/3 row
+1/4 row
+Top 10 customers by revenue
+Last 12 months
+1–30 days
+2/3 row
+31–60 days
+4 letters and 7 digits
+6 digits, e.g. 970436
+Last 6 months (million VND)
+61–90 days
+8 most recent running orders, late orders highlighted.
+API for staff accounts.
+API for customer accounts.
+API for driver accounts.
+Who did what, when and from where: data changes, sign-ins, sign-outs, file downloads. Click a row for details.
+Who can view
+The app has not been built in this installation.
+Sea FCL
+Sea LCL
+Plate
+License plate
+License plate already exists.
+Plate, type, brand
+Monthly column chart.
+Reports
+Standard reports (this month)
+Standard system reports. Revenue and cost exclude VAT. Sales and receivable reports only include customers within your data scope.
+Reports written as SELECT statements on the report datasets (schema report). Read-only, up to 15 seconds and 5,000 rows.
+Custom reports
+Reports › Design
+Quotations
+Quotation not sent, already handled or expired.
+A quotation needs at least one charge line.
+The quotation is not awaiting the customer's answer.
+Quotations created in the period by staff: sent, accepted, rejected, expired.
+This quotation is outside your data scope.
+Quotations expiring soon
+Quotation sent.
+The quotation has expired; update the date before sending.
+The quotation has expired. Please request a new quotation.
+The quotation was accepted by the customer and cannot be edited.
+Right
+Left
+Offset
+Please sign in.
+You must change your password before using the system.
+You do not have permission to perform this action.
+You do not have access to this function. Contact the system administrator to be granted access.
+You do not have permission to view this content.
+You are in read-only mode.
+The record is in use and cannot be deleted. Set it to inactive instead.
+Rate cards
+Statements
+Statement not issued, fully paid or cancelled.
+Overdue receivable statements
+The statement has payments and cannot be cancelled.
+Statement issued.
+Maintenance
+Next maintenance
+Insurance
+Click "Run test" to see the result.
+Click "Customize" to write a note.
+Start the trip before updating stops.
+Required
+Start trip
+Driver's license
+Remove company default
+Available datasets
+Department
+Department / position
+Cross-border road
+Customs branch
+Cost
+Cost (VND)
+Cost / trip
+On-the-road expenses
+Cost cannot be negative.
+Shipment cost
+Order-specific cost
+Driver expenses
+Trip driver expenses
+Driver expenses pending approval
+Driver expenses by type
+Approved expenses
+Details
+Package details
+Log details
+Direction
+Trip
+The trip has not started.
+The trip has no vehicle assigned or has been cancelled.
+The trip has no vehicle and driver assigned.
+Completed trips
+The trip does not use a company vehicle.
+New trip
+Subcontracted trips with planned departure in the period.
+Subcontracted trips in the period and hire cost.
+Trips this month
+Trips and expenses by driver
+Trips
+Running trips
+The trip is running or finished and cannot be cancelled.
+The trip is running or finished and cannot be edited.
+Running trips, orders delivered today, late orders, revenue, gross margin, on-time rate, receivables.
+Trip started
+The trip has started or finished.
+Bank transfer
+Express courier
+Transshipment
+Difference
+No
+None
+No custom reports yet.
+No quotations yet.
+No statements yet.
+No completed trips yet.
+No data yet.
+No files yet.
+No rate for this route yet. Add one under Rate cards.
+No shipments yet.
+No maintenance yet.
+No refueling yet.
+No app account yet.
+No declarations yet.
+No orders running.
+No entries yet.
+Not delivered
+Not assigned
+Excluding VAT. Shipment costs are split by chargeable weight, trip costs by kg.
+This order has not been picked up yet.
+Not arrived
+Not due
+Run
+Run test
+Running on date
+Deny
+Unread only
+Mine only
+Valid rates only
+Images only.
+Only delivered orders can be completed.
+Sea shipments with containers only.
+Overdue only
+Key figures
+Only arrived shipments can be closed.
+Late orders only
+Choose visible columns
+Select a customer.
+Select a vehicle type to look up rates.
+Mark as customer, supplier or both.
+Select one or more orders, assign vehicle and driver, create a trip
+Select a supplier.
+Origin and destination must be different.
+Select origin and destination.
+Select a vehicle for the driver.
+Choose a company vehicle or a subcontracted carrier, not both.
+Select a vehicle.
+Choose export or import.
+Select at least one item.
+Select at least one order.
+Select an order from the list on the left.
+Pending approval
+Awaiting channel
+Awaiting payment
+Awaiting confirmation
+Awaiting reconciliation
+Take a delivery photo or signature before completing.
+Account holder
+Function for customer accounts.
+Function for driver accounts.
+Position
+Certificate of origin (C/O)
+Phytosanitary / fumigation certificate
+Documents
+Expense documents
+Text
+Letters without accents, digits, dots
+Secondary text, small notes.
+The container is already in the shipment.
+Functions you can use.
+Charges
+Expenses recorded by drivers in the period: approved, pending, rejected.
+Orders in one shipment must share the same mode and direction.
+SQL statement (SELECT)
+Remaining
+Yes
+Some items are already on another statement. Reload the list.
+A system error occurred. Please try again or contact the administrator.
+An order does not exist.
+Company
+Logistics company
+Tree-structured organization. The department head approves the "Department head" step in approval workflows.
+Freight
+Hire cost / trip
+Hire cost
+Hire cost (excl. VAT)
+Hire cost cannot be negative.
+Edit the hire cost on the trip.
+The hire cost is already on a payable statement and cannot be changed.
+Hire cost, excl. VAT (VND)
+Freight charge
+Full row
+Destination port / airport → delivery
+Seaport
+Grant
+Reset password
+Grant
+Grant: has the permission even if roles don't. Deny: no permission even if roles grant it.
+Create account
+Settings must be valid JSON.
+Settings too large.
+Update
+Update the customs channel before clearance.
+Total
+Visible columns
+Font size
+Border gate
+L × W × H (cm)
+Catalogs
+Catalogs & company
+Report catalog
+List
+Description
+Sales by salesperson
+Revenue & cost
+Revenue (million VND)
+Revenue / cost
+Revenue must be linked to an order.
+Revenue of orders delivered this month
+Revenue and cost, 6 months
+Monthly revenue, cost and gross margin
+Approve
+Approve driver expenses
+Length cm
+Quotation line
+Cargo line
+Used to look up rate cards
+Used to group reports in the catalog
+Customer balances at view time, by days overdue.
+Supplier balances at view time, by days overdue.
+Service
+ETA must be after ETD.
+FTL and LTL are domestic transport.
+FTL, LTL, sea, air, cross-border road, express.
+Files visible to customer
+Empty file.
+Attachments
+Font
+Georgia (serif)
+Record maintenance
+Note
+Note for driver
+Your private note
+Your private notes.
+Record departure
+Record milestone
+Record shipment milestone
+Record charges, create statements, record receipts and payments
+Record payment
+Record arrival
+Record refueling
+Combine trips, assign vehicles, cancel trips
+Combine several orders into one trip; the system prevents double-booking vehicles and drivers
+Appearance
+Delivery
+Delivered at
+Delivered successfully
+On-time delivery by customer
+On-time delivery this month
+Selling rate
+Prices exclude import duties, storage fees and charges outside the quotation scope.
+Buying rate
+Rates by origin zone and destination zone. Partner-specific rates take priority over general rates; the highest matching quantity tier applies.
+Cargo value
+Cargo value (VND)
+Accepted value (incl. VAT)
+Arrival notice
+Arrival notice
+Cross-border transport permit
+Documents expiring within 30 days
+Documents and maintenance due in the next 30 days
+End time must be after start time.
+Pickup time
+Assign roles
+Type a name to add
+Include undelivered orders
+Send to customer
+Send this code to the consignee; tracking needs no sign-in.
+Show
+Validity
+Valid until
+Vehicle performance
+Completed
+Complete delivery
+Closed
+Commercial invoice
+Invoices, receipts
+Or at km
+Cancel
+Cancel trip
+Cancel shipment
+Cancel order
+Cancel order
+Cargo
+FCL cargo requires the number of containers.
+Groupage (LTL)
+Goods
+Air
+Dangerous goods
+Dangerous goods require a UN number.
+Itinerary
+Carrier
+Airline
+Courier
+Shipping line
+Carrier
+Method
+Shipping instruction (SI)
+Drop at port / airport
+Insurance expiry
+License expiry
+License expiry
+Document deadline
+Cut-off
+The cut-off must be before ETD.
+Health check expiry
+Free storage until
+Credit limit
+Credit limit (0: unlimited)
+Invalid credit limit or payment terms.
+Document submission deadline
+Badge expiry
+Due date
+Empty return deadline
+Inspection expiry
+Class
+Due
+Delivery due
+Delivery due must be after pickup time.
+Expired
+Quotation expiry
+Full name
+Full name
+Profile & password
+Personal profile
+Pink
+Sales contract
+Invalid Incoterm.
+Lock
+Invalid settings key.
+Account locked
+Payments reported by customers must be reconciled with the bank statement before confirming
+This item is already on a statement and cannot be edited.
+This item is already on a statement and cannot be deleted.
+This item has already been processed.
+Approved items are included in trip cost and order profit
+Other
+Customer
+Customers & partners
+Customer / partner
+Customers with orders delivered in the period, sorted by revenue.
+Customer request from app
+Cancelled by customer
+Invalid or inactive customer.
+This customer is outside your data scope.
+Visible to customer
+Customers, quotations, orders, receivables
+Customers, quotations, orders, receivables. By role: the widest scope of the roles applies.
+Hidden from customer
+Created by customer in app
+Rejected by customer
+Customer rejected quotation
+Customer view
+Visible in customer app
+Accepted by customer
+Customer accepted, create order
+Health check
+Restore defaults
+No
+No role selected: everyone with report permission.
+Nothing left to put on a statement.
+No details.
+No trips match the filter.
+No balances.
+No log entries match the filter.
+No data in this period.
+No data.
+No rates match the filter.
+No items.
+No staff match the filter.
+No notifications.
+No account
+No drivers match.
+Nothing to do.
+No vehicles match.
+No orders match the filter.
+No orders.
+No locations match the filter.
+No partners match the filter.
+Unlimited
+Could not save menu state
+Pickup failed
+Failed
+A child department cannot be the parent department.
+You cannot remove your own user management permission.
+You cannot lock your own account.
+Report not found.
+Tracking code not found.
+Tracking code not found. Check the code on your shipping receipt.
+Page not found.
+Could not load data. Try reloading the page.
+System roles cannot be deleted.
+Not allowed
+Could not read appearance settings, using defaults
+Mode and direction of an existing shipment cannot change. Cancel it and create a new shipment.
+Weight
+Weight (kg)
+Weight cannot be negative.
+Chargeable weight
+Chargeable weight:
+Departure
+Actual departure
+Longitude
+Type
+Packages / kg / m³
+Packages
+Gate out
+Drag a box to move it. Choose width, rename or remove each widget. Click "Done" to save.
+Drag to move the column
+Drag to resize
+Test run result
+End
+Planned end
+The report period is limited to 3 years.
+L/100 km (norm)
+Sample link
+Type
+Expense type
+Document type
+Container type
+Data type
+This file type is not allowed.
+Cargo type
+Package type
+Charge type
+Currency must be 3 letters.
+Vehicle type
+Vehicle / container type
+Vehicle / container type
+Yellow channel
+Green channel
+Red channel
+Is a customer
+Gross margin
+Gross margin by customer
+Gross margin by transport mode
+Gross margin this month
+Profit per order, statements and VietQR codes
+Liters
+Shipment
+The shipment has not departed or has already arrived.
+The shipment contains several customers' cargo. Attach files to each customer's order instead of sharing them.
+Shipments departing (actual, or planned if not yet departed) in the period.
+Shipments departing in the period by shipping line / airline: shipments, containers, orders.
+International shipments
+The shipment is not in booked status.
+International shipment
+An international shipment needs an international mode.
+International shipments by carrier
+Shipments arriving within 48 hours
+The shipment has costs. Delete them before cancelling.
+Shipment cancelled.
+The shipment has departed; orders cannot be removed.
+The shipment has departed and cannot be cancelled.
+The shipment has departed; containers cannot be deleted.
+The shipment is closed or cancelled.
+Shipments with cut-off within 48 hours
+At
+Reason
+Reason sent to customer
+Save
+Save the document, then reopen it to upload files.
+Save draft
+Save rate
+Save order
+Pick up
+Pickup
+Pickup and delivery
+The larger of actual kg and volumetric kg (m³ × 1,000,000 ÷ 5,000), rounded up to 0.5 kg.
+The larger of actual kg and volumetric kg (m³ × 1,000,000 ÷ 6,000), rounded up to 0.5 kg.
+The larger of actual kg and m³ × 333.
+The larger of tonnes and m³, minimum 1.
+From rate card
+Pickup → origin port / airport
+Pickup → door delivery
+Next time
+Next maintenance must be after the maintenance date.
+Create rate cards, quotations
+Create statement
+Create trip
+Create shipment
+Create shipments, containers, documents, customs
+Delivery order (D/O)
+Filter by order, customer, address
+Shortcuts
+UI error
+System error, please try again later.
+Large
+Primary color
+Other color
+Custom color
+Code
+Bank BIN
+HS code
+VietQR code
+Position code already exists.
+Declaration type
+Employee ID
+Department code already exists.
+Tax ID
+Tracking code
+Driver code
+Driver code already exists.
+Role code
+Role code already exists.
+Carrier bill number
+The code already exists in the catalog.
+The code already exists.
+Location code already exists.
+Object ID
+Code, name, phone, license number
+Description
+Password
+Initial password
+Current password
+The current password is incorrect.
+New password
+The passwords do not match.
+The password must contain both letters and digits.
+The password must be at least 8 characters.
+Company default
+Everyone with report permission
+Milestone
+Shipment milestones
+This milestone is recorded by the system.
+A trip can last at most 30 days.
+A user can have several roles: permissions are the union of the roles, the widest data scope applies. After saving, users with this role must sign in again to get the new permissions.
+An order can have only one leg per trip.
+Open customer and driver app
+Unlock
+Open menu
+Expand all
+Expand all (Alt + ])
+Expand all menu groups
+Open tracking page
+Minimum charge and tiers cannot be negative.
+Foreign currency
+Full truckload (FTL)
+Date
+Statement date
+Delivery date
+The effective date cannot be in the past.
+The expiry date must be after the start date.
+Declaration date
+The declaration date cannot be in the future.
+Free detention days
+Free demurrage days
+The payment date cannot be in the future.
+The empty return date must be after the gate-out date.
+The arrival date must be after the departure date.
+Bank
+Users without their own settings will use this appearance. Users with saved settings are not affected.
+User
+The user must change it at first sign-in
+Delivered by
+Contact person
+Consignee
+Consignee:
+Performed by
+User, object ID or IP
+Inactive
+Inactive
+Fuel
+Fuel (liters)
+Trip fuel
+Temperature
+Supplier
+Other supplier
+Supplier type
+Trucking company
+Invalid trucking company.
+Draft
+People
+Staff
+Staff who only see their own customers will see this customer. Leave empty: the creator.
+Account manager
+Label
+Group
+Enter an SQL statement.
+Import
+Enter the cargo weight.
+Enter a cancellation reason.
+Enter the failure reason.
+Enter a rejection reason.
+Re-enter new password
+Enter the 12-character tracking code, e.g. VCABCD234567
+Enter the delivery address.
+Enter the pickup address.
+Enter the content.
+Enter the odometer reading.
+Enter the amount.
+Enter the document name.
+Enter the consignee name.
+Enter the payload.
+Enter the unit price.
+Activity log
+Overdue receivable reminder
+Vehicle and driver document reminder
+International shipment deadline reminder
+Small
+Primary button
+Secondary button
+Year
+This year
+Invalid delivery location.
+Sender
+Invalid pickup location.
+Receiver
+Origin
+Destination
+Station
+Country
+Content
+Content:
+Half row
+Customer PO
+Sign-in session
+The sign-in session has expired.
+VGM weighing slip
+Packing list
+Issue statement
+Issue and send to customer
+International express
+Channel
+A charge must be linked to an order or a shipment.
+Keyboard shortcuts
+Department
+Department (including sub-departments)
+Invalid parent department.
+Badge
+Mode
+International modes require export or import.
+Data scope
+Business data scope
+Receivables
+Payables
+Payables due within 3 days
+Account manager
+Your permissions
+1–30 days overdue
+Scan to pay
+Forgot your password? Contact the system administrator for a reset.
+This quarter
+Manager
+Manage customers & partners
+Manage users
+Manage roles & permissions
+Transport Manager
+Manage vehicles, drivers, maintenance, fuel
+Administration
+Country
+International
+Extra large
+Width cm
+Qty × unit price
+Wrong password
+Segoe UI (default)
+Light
+Light / dark
+Airport
+Volume and revenue by route
+Order volume by mode
+Number
+MAWB number
+Invalid MAWB check digit. Format: 3-digit airline code and 8 digits.
+MBL number
+Customer PO number
+UN number
+Booking number
+Quotation number, customer
+Statement number, partner, payment code
+License number
+Trip number
+Trip number, plate, driver, order number
+Document number / content
+Container number
+Invalid container number format or check digit (ISO 6346).
+Transactions
+Flight number
+Invoice number
+E-invoice number (if any)
+Items
+Packages
+Packages must be greater than 0; dimensions and weight cannot be negative.
+Odometer (km)
+The end odometer must be greater than the start odometer.
+Values cannot be negative.
+Liters
+Invalid liters.
+Shipment number
+Shipment, bill of lading, booking, container, vessel
+Quantity
+Quantity must be greater than 0.
+Free days must be between 0 and 60.
+Payment terms (days)
+Payment terms (days)
+Seal number
+Amount
+Amount (VND)
+Remaining amount of issued statements, by days overdue
+Invalid amount.
+The amount must be greater than 0.
+Account number
+Declaration number (12 digits)
+The declaration number has 12 digits.
+The declaration number already exists.
+Road consignment note number
+Phone number (sign-in name)
+Orders
+Order number, customer, PO, goods
+Order number, customer...
+Edit
+Edit user
+Edit department
+Incident
+Parameters
+Payments
+Payments awaiting reconciliation
+Payments confirmed in the period: received from customers, paid to suppliers.
+Action
+Track sea, air, cross-border road and express shipments
+Follow system
+By order account manager: orders, revenue, gross margin.
+By mode
+By driver: completed trips, km, approved expenses.
+By role
+By vehicle: completed trips, km, fuel, consumption vs. norm, maintenance.
+Custom report designer
+Settings
+Missing account number.
+Collapse all
+Collapse all (Alt + [)
+Collapse all menu groups
+Collapse / expand the main menu
+Collapse or expand the menu
+Collapse menu
+Collapse menu (Alt + M)
+Received from customers
+Trip vehicle hire
+Subcontracted vehicles
+Subcontracted vehicles by trucking company
+Import duty (VND)
+Amount (VND)
+Month
+This month
+Last month
+Add
+Add position
+Add document
+Add container
+Add items:
+Add line
+Add rate
+Add new
+Add user
+Add staff
+Add department
+Add driver
+Add declaration
+Add role
+Add widget
+Add vehicle
+Add location
+Notifications
+Customs clearance
+Company information, catalogs, locations, exchange rates
+Company information, locations and rate zones, exchange rates, shared catalogs
+Body (m³)
+Volume
+Volume (m³)
+The cargo volume exceeds the vehicle body.
+Time
+Transit time (days)
+Time
+The milestone time cannot be in the future.
+Invalid clearance time.
+The actual time cannot be in the future.
+Order
+Times New Roman (serif)
+Consumption / norm
+Consumption is calculated from consecutive refuelings in the period.
+Progress
+Fuel cost
+Cash
+Fuel cost
+Tax cannot be negative.
+Currency
+Cash received and paid by month
+Whole company
+Coordinates
+Invalid coordinates.
+Tracking
+Public tracking
+Track an order
+The dashboard is empty. Click Customize › Add widget.
+Domestic
+Over 90 days
+Top
+Before VAT
+Before VAT (VND)
+Department head
+Status
+Partially paid
+Paid to suppliers
+Collect
+Collect
+Prepaid
+Prepaid
+Empty return
+Late
+Late (hours)
+Late
+Average delay (hours)
+Parent
+Route
+Ageing
+Receivables ageing
+Payables ageing
+Customize
+Finance
+App accounts
+App account signing in on web
+Customer and driver accounts please use the Transport app (path /app).
+Bank account
+Staff accounts, departments, roles. Customer app accounts are issued on the Customers & partners page, driver accounts on the Fleet page.
+Receiving account (creates VietQR codes on statements)
+Account locked
+Account created
+Driver
+Invalid driver.
+The driver already has another trip in this time slot.
+Vessel / flight
+Name
+Report name
+Position name
+Document name
+Company name
+Goods
+Consignee name
+Department name
+Vessel name
+Role name
+Username
+The username may only contain letters without accents, digits, dots and hyphens.
+Incorrect username or password.
+The username already exists.
+Name, code, tax ID, phone
+Name, code, rate zone
+Search name, username, email, employee ID
+Purple
+Chargeable
+Basis
+Per trip.
+Per container.
+Based on orders delivered in the month. Revenue and cost exclude VAT.
+Disabled
+Create report
+Create custom reports with SQL
+Create quotation
+Create order
+Create, confirm, update orders
+Load
+Payload / body
+Download file
+Upload a file before sharing with the customer.
+Upload internal file (hidden from customer)
+Upload
+Payload (kg)
+All
+All orders have been assigned to trips.
+Dark
+Minimum
+Minimum / shipment
+At least 8 characters, with letters and digits
+OVERVIEW
+Total
+The statement total must be greater than 0.
+Total balance
+Total recorded
+Total incl. VAT
+Total kg
+Total m³
+Dashboard
+Monthly overview
+Total packages
+Hotline
+Customs declaration
+The declaration is cleared or cancelled.
+The declaration has already been processed.
+From qty
+Reject
+Reject expense
+Reject payment
+From date
+From quantity
+Each month in the period: orders delivered, revenue, cost, gross margin, margin rate.
+Exchange rate
+Exchange rate (VND)
+Manually entered exchange rates. For foreign-currency charges the system uses the latest rate not after the charge date.
+The exchange rate must be greater than 0.
+Win rate
+Quotation win rate
+Margin rate
+On-time rate
+VAT (VND)
+Import VAT (VND)
+VAT from 0 to 20%.
+Invalid VGM.
+Role
+Roles & permissions
+Roles & permissions
+To-do
+Rate zone
+Origin zone
+Destination zone
+Zone, partner
+Latitude
+Confirm anyway
+Transport
+Domestic and international transport
+Operations
+Transport
+Bill of lading
+Bill of lading / booking
+Courier waybill
+Master bill
+Air waybill (AWB)
+House bill
+Road consignment note / manifest
+Reset to default
+Location
+Main menu position
+Menu position, primary color, font, light or dark. Changes show immediately for preview; click Save to keep them.
+Medium
+Built-in widgets
+This widget is no longer available. Remove it in customize mode.
+Blue
+Green
+Teal
+Vehicle / driver
+Invalid vehicle.
+Refrigerated
+Refrigerated truck 5T
+Default vehicle
+Own vehicle
+Truck 1.25T
+Truck 15T
+Truck 2.5T
+Truck 5T
+Truck 8T
+The vehicle already has another trip in this time slot.
+Vehicle arrived at delivery point
+View reports
+View full report
+View map
+View rate cards, quotations
+View trips
+View documents
+Show keyboard shortcuts
+View revenue, cost, receivables
+View international shipments
+View activity log
+Preview
+View all
+View orders
+Delete
+Remove widget
+Export to Excel
+Export reports and lists to Excel
+Data export
+Export
+Confirm
+Confirm payments reported by customers
+Confirm payable
+Confirm order
+Charcoal
+Temperature requirement
+report
+quotation
+records
+statement
+rejected
+cost
+trip
+not yet
+no driver yet
+from role
+rows / page
+planned
+delivery failed
+delivered at 14:30 on 29/12/2026.
+credit limit
+system
+charge
+pickup failed
+shipment
+shipment
+international shipment
+demurrage (DEM)
+user
+file content
+overdue
+expiring soon
+payment
+actual
+detention (DET)
+account
+revenue ton (RT)
+declaration
+v.PayloadKg ? "(overloaded)" : "")
+role
+just now
+· custom report
+· reported by customer in app
+· system role
+Applies to
+Input
+Unit
+Under maintenance
+Running
+Pending
+A payment is already awaiting confirmation.
+Active
+Active (shown in the report catalog)
+Delivering
+Active partner
+Active
+Working
+On leave
+In use
+Temporarily locked
+In transit
+Quotation terms
+Dispatch
+Stop
+Stop updated.
+Origin → destination: orders, weight, revenue, gross margin.
+Phone
+Mark all as read
+Company default appearance removed.
+Updated
+Trip updated
+Updated; the customer is notified in the app
+Approved
+Recorded
+Milestone recorded
+Payment recorded
+Recorded, awaiting approval
+Delivered
+Vehicle assigned
+Sent
+Quotation sent to the customer's app
+Sent. The statement updates when accounting confirms.
+Completed
+Cancelled
+Locked
+Departed
+Saved
+Report saved
+Quotation saved
+Document saved
+Container saved
+Appearance saved.
+Rate saved
+Shipment saved
+User saved
+Department saved
+Dashboard saved.
+Driver saved
+Declaration saved
+Exchange rate saved
+Role saved
+Vehicle saved
+Order saved
+Location saved
+Picked up
+Statement created
+Trip created
+Shipment created
+Unlocked
+Declaration opened
+Resigned
+Received
+Payment received
+Issued
+Past the planned departure time.
+Paid
+Added from rate card
+Cleared
+Paid
+Rejected
+Reverted to default appearance.
+Deleted
+File deleted
+Confirmed
+Order confirmed
+Scheduled
+Vehicle assigned
+Marked as read
+Closed
+Shipment closed
+Booked
+Set as the company default appearance.
+Set as the company default dashboard (users who have not customized will see this layout).
+Password reset. The user must change it at sign-in.
+Arrived
+Arrived
+Password changed. Please sign in again.
+Close
+Close shipment
+On time
+Inspection
+Sign in
+Staff sign-in
+Last sign-in
+Failed sign-in
+Sign in · Transport Manager
+Sign out
+Order
+Order / trip
+Orders / containers
+The order has no revenue. Record freight before completing.
+The order is not confirmed or is closed.
+The order has not been assigned to a trip.
+Orders awaiting confirmation
+Orders awaiting confirmation or dispatch, expenses awaiting approval, expiring documents...
+Orders awaiting dispatch
+Orders with due date
+Orders delivered in the period with a due date: on time, late, average hours late.
+Orders delivered in the period with gross margin below 5% of revenue or a loss.
+Orders delivered today
+Orders delivered late in the period and open orders past due.
+Deliveries, on-time rate, revenue, gross margin, 6-month trend, top customers, fleet.
+Unit price
+The unit price must be greater than 0.
+Cancelled orders
+Orders
+Orders · dispatch · fleet · international freight · receivables, for both domestic transport and import/export.
+The order is not in this shipment.
+Orders with margin below 5%
+Low-margin orders (below 5%)
+International orders awaiting a shipment
+Orders in shipment
+Late orders
+Late orders in detail
+Orders late for delivery
+Orders created in the period: orders, packages, kg, m³, cancelled orders.
+Orders in transit
+The order is in transit or finished; cargo details cannot be edited.
+The order has been submitted; please contact us to change it.
+Order completed
+The order is completed; only accounting can edit charges.
+Order cancelled.
+The order is on a receivable statement and cannot be cancelled.
+The order is confirmed; please contact us to cancel.
+The order is on a trip / shipment or already running. Remove it from the trip before cancelling.
+The order is on a trip / shipment. Remove it from the trip before changing route or mode.
+The order is already confirmed or cancelled.
+Sea, air, cross-border road, express
+Agent
+Agent / co-loader
+Customs broker
+Overseas agent
+Tractor 20ft
+Tractor 40ft
+Set the current appearance as default
+Set as company default
+Reset password
+To
+Arrive at warehouse / export port
+To date
+Actual arrival
+Enter 1 to use the exchange rate recorded for the date
+Leave empty to use the location's address
+Address
+IP address
+Delivery address
+Pickup address
+Locations
+Norm
+Norm L/100 km
+Red
+Partner
+Invalid partner.
+Object
+Odometer
+Accept
+Refuel
+Toggle light / dark mode
+Change password
+Toggle light/dark
+Change vehicle, schedule
+Fleet
+Fleet & drivers
+Fleet this month
+Complete
+stop
+approved
+expired
+departed
+arrived
+order
+orders in shipment
+partner
+Photos and signature
+Delivery photos and signature
+In the left/right menu: click a group title to collapse or expand it. The menu state is remembered.

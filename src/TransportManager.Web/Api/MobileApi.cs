@@ -44,6 +44,8 @@ public static class MobileApi
         api.MapGet("/track/{code}", async (string code, OrderService s) => await s.TrackAsync(code) is { } t ? Results.Ok(t) : Results.Json(new { message = "Không tìm thấy mã tra cứu này." }, statusCode: 404)).AllowAnonymous().WithTags("Chung");
 
         var g = api.MapGroup("").RequireAuthorization().WithTags("Chung");
+        // Đăng xuất trên app: token JWT tự hết hạn, máy chủ chỉ ghi nhật ký
+        g.MapPost("/auth/logout", async (ICurrentUser me, IActivityLog log) => { await log.LogAsync(AuditActions.Logout, AuthService.SessionEntity, me.UserId.ToString(), new { channel = "app" }); return Results.NoContent(); });
         g.MapGet("/me", async (ICurrentUser me, AuthService auth) => UserInfo(await auth.GetSessionAsync(me.RequireUserId()) ?? throw new NotFoundException("tài khoản")));
         g.MapPost("/me/password", async (ChangePasswordRequest r, ICurrentUser me, AuthService auth) => { await auth.ChangePasswordAsync(me.RequireUserId(), r.CurrentPassword, r.NewPassword); return Results.Ok(new { message = "Đã đổi mật khẩu. Vui lòng đăng nhập lại." }); });
         g.MapGet("/notifications", (MyNotifications n, bool? unreadOnly, int? page) => n.ListAsync(unreadOnly == true, page ?? 1));

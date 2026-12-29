@@ -1,0 +1,39 @@
+@page "/reports/custom"
+@inherits AppPage
+@inject CustomReportService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Thiết kế báo cáo động" Crumb="Báo cáo" Subtitle="Báo cáo viết bằng câu lệnh SELECT trên các bộ dữ liệu báo cáo (schema report). Chạy chỉ đọc, tối đa 15 giây và 5.000 dòng.">
+    <Actions>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="/reports">Danh mục báo cáo</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/reports/custom/new">Tạo báo cáo</MudButton>
+    </Actions>
+</PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    <DataTable T="CustomReportItem" Id="custom-reports" Data="_page" PageSize="_size" OnPage="p => { _p = p.Page; _size = p.Size; Paginate(); }" RowClick='r => Nav.NavigateTo($"/reports/custom/{r.Id}/edit")' EmptyText="Chưa có báo cáo động nào.">
+        <Columns>
+            <Col Key="name" Title="Tên báo cáo"><b>@context.Name</b><br /><small class="muted">@context.Description</small></Col>
+            <Col Key="group" Title="Nhóm">@context.Group</Col>
+            <Col Key="params" Title="Tham số" Class="num">@context.ParamCount</Col>
+            <Col Key="roles" Title="Ai được xem">@(context.ViewRoleIds.Count == 0 ? "Mọi người có quyền xem báo cáo" : string.Join(", ", _roles.Where(r => context.ViewRoleIds.Contains(r.Id)).Select(r => r.Name)))</Col>
+            <Col Key="active" Title="Trạng thái">@if (context.IsActive) { <StatusChip Text="Đang dùng" Color="Color.Success" /> } else { <StatusChip Text="Tạm tắt" /> }</Col>
+            <Col Key="updated" Title="Cập nhật" Class="nowrap">@Fmt.DT(context.UpdatedAt)</Col>
+            <Col Key="actions" Fixed="true"><MudIconButton Icon="@Icons.Material.Outlined.PlayArrow" Size="Size.Small" Href="@($"/reports/custom/{context.Id}")" aria-label="Chạy" /></Col>
+        </Columns>
+    </DataTable>
+</MudPaper>
+@code {
+    [Inject] private RoleService Roles { get; set; } = default!;
+    private List<CustomReportItem> _all = [];
+    private List<RoleItem> _roles = [];
+    private PagedResult<CustomReportItem>? _page;
+    private int _p = 1, _size = 20;
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.ReportDesign)) { Denied = true; return; }
+        _size = await PageSizeOf("custom-reports");
+        _roles = await Load(() => Roles.ListAsync()) ?? [];
+        _all = await Load(() => Svc.ListAsync()) ?? [];
+        Paginate();
+    }
+    private void Paginate() => _page = _all.ToPaged(_p, _size);
+}

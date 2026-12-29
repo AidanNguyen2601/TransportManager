@@ -30,6 +30,12 @@ public class AppUser : Entity
     public DateTime? LockedUntil { get; set; }
     /// <summary>Tăng khi đổi mật khẩu / khoá tài khoản để vô hiệu phiên đăng nhập cũ.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public int SecurityStamp { get; set; }
+    /// <summary>Quyền cấp thêm riêng cho người này (ngoài vai trò).</summary>
+    public List<string> GrantedPermissions { get; set; } = [];
+    /// <summary>Quyền bị chặn riêng (dù vai trò có).</summary>
+    public List<string> DeniedPermissions { get; set; } = [];
+    /// <summary>Phạm vi dữ liệu đặt riêng; null = theo vai trò.</summary>
+    public DataScope? DataScope { get; set; }
     public List<UserRole> Roles { get; set; } = [];
 }
 
@@ -40,6 +46,8 @@ public class AppRole : Entity
     public string? Description { get; set; }
     public bool IsSystem { get; set; }
     public List<string> Permissions { get; set; } = [];
+    /// <summary>Phạm vi dữ liệu kinh doanh của vai trò.</summary>
+    public DataScope DataScope { get; set; }
 }
 
 public class UserRole
@@ -81,10 +89,21 @@ public class AuditEntry
     public DateTime At { get; set; }
     public Guid? UserId { get; set; }
     public string? UserName { get; set; }
-    public string Action { get; set; } = "";      // Added / Modified / Deleted
+    public string Action { get; set; } = "";      // AuditActions: Added / Modified / Deleted / Login / Download...
     public string EntityType { get; set; } = "";
     public string EntityId { get; set; } = "";
     public string? Changes { get; set; }          // JSON
+    public string? IpAddress { get; set; }
+}
+
+/// <summary>Cấu hình riêng của người dùng (giao diện, cột của lưới...). Value là JSON.</summary>
+[NotAudited]
+public class UserPreference
+{
+    public Guid UserId { get; set; }
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+    public DateTime UpdatedAt { get; set; }
 }
 
 // ======================= DANH MỤC (schema catalog) =======================
@@ -193,4 +212,18 @@ public class SystemSetting
 {
     public string Key { get; set; } = "";
     public string? Value { get; set; }
+}
+
+/// <summary>Báo cáo động: câu lệnh SELECT trên các bộ dữ liệu trong schema report, người có quyền thiết kế báo cáo tạo.</summary>
+public class CustomReport : Entity
+{
+    public string Name { get; set; } = "";
+    public string Group { get; set; } = "Báo cáo động";
+    public string? Description { get; set; }
+    public string Sql { get; set; } = "";
+    /// <summary>Tham số (@ten) dạng JSON: [{name, label, type: date|text|number}].</summary>
+    public string ParamsJson { get; set; } = "[]";
+    /// <summary>Vai trò được xem; rỗng: mọi người có quyền xem báo cáo.</summary>
+    public List<Guid> ViewRoleIds { get; set; } = [];
+    public bool IsActive { get; set; } = true;
 }

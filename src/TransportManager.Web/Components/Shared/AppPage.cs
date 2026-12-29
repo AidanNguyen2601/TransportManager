@@ -12,12 +12,29 @@ public abstract class AppPage : ComponentBase
     [Inject] protected NavigationManager Nav { get; set; } = default!;
     [Inject] protected ICurrentUser Me { get; set; } = default!;
     [Inject] protected UiState Ui { get; set; } = default!;
+    [Inject] protected UiPrefs Prefs { get; set; } = default!;
     [Inject] private ILogger<AppPage> Log { get; set; } = default!;
 
     protected bool Busy { get; set; }
     protected bool Denied { get; set; }
 
     protected bool Can(string permission) => Me.HasPermission(permission);
+
+    /// <summary>Số dòng mỗi trang người dùng đã chọn cho lưới (mặc định 20). Gọi trước lần tải đầu để không tải hai lần.</summary>
+    protected async Task<int> PageSizeOf(string gridId)
+    {
+        var s = (await Prefs.GetAsync<GridState>(UiPrefs.GridKey(gridId)))?.PageSize ?? 0;
+        return Pager.DefaultSizes.Contains(s) ? s : Pager.DefaultSizes[0];
+    }
+
+    /// <summary>Lưu số dòng mỗi trang cho danh sách không dùng DataTable (DataTable tự lưu).</summary>
+    protected async Task SavePageSize(string gridId, int size)
+    {
+        var key = UiPrefs.GridKey(gridId);
+        var st = await Prefs.GetAsync<GridState>(key) ?? new GridState();
+        st.PageSize = size;
+        await Prefs.SetAsync(key, st);
+    }
 
     /// <summary>Chạy thao tác; lỗi nghiệp vụ hiện thông báo vàng, lỗi hệ thống hiện thông báo đỏ.</summary>
     protected async Task<bool> Run(Func<Task> action, string? success = null)

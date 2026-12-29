@@ -35,6 +35,10 @@ public interface ICurrentUser
     Guid? PartnerId { get; }
     /// <summary>Hồ sơ tài xế của tài khoản (loại Tài xế).</summary>
     Guid? DriverId { get; }
+    /// <summary>Địa chỉ IP của người dùng (ghi nhật ký). Job nền: null.</summary>
+    string? IpAddress => null;
+    /// <summary>Phạm vi dữ liệu kinh doanh (rộng nhất trong các vai trò, hoặc phạm vi đặt riêng cho người dùng).</summary>
+    DataScope Scope => DataScope.All;
 }
 
 public static class CurrentUserExtensions
@@ -57,6 +61,36 @@ public static class CurrentUserExtensions
 
     public static Guid RequirePartner(this ICurrentUser u) => u is { IsCustomer: true, PartnerId: { } p } ? p : throw new ForbiddenException("Chức năng dành cho tài khoản khách hàng.");
     public static Guid RequireDriver(this ICurrentUser u) => u is { IsDriver: true, DriverId: { } d } ? d : throw new ForbiddenException("Chức năng dành cho tài khoản tài xế.");
+}
+
+/// <summary>Ghi nhật ký thao tác không làm thay đổi dữ liệu (đăng xuất, tải file, xuất file...).</summary>
+public interface IActivityLog
+{
+    Task LogAsync(string action, string entityType, string? entityId = null, object? details = null, CancellationToken ct = default);
+}
+
+/// <summary>Mã thao tác trong nhật ký. Added / Modified / Deleted do DbContext tự ghi.</summary>
+public static class AuditActions
+{
+    public const string Added = "Added";
+    public const string Modified = "Modified";
+    public const string Deleted = "Deleted";
+    public const string Login = "Login";
+    public const string LoginFailed = "LoginFailed";
+    public const string Locked = "Locked";
+    public const string Logout = "Logout";
+    public const string Download = "Download";
+    public const string View = "View";
+    public const string Export = "Export";
+
+    public static readonly IReadOnlyList<(string Code, string Name)> All =
+    [
+        (Added, "Thêm"), (Modified, "Sửa"), (Deleted, "Xoá"),
+        (Login, "Đăng nhập"), (LoginFailed, "Đăng nhập sai"), (Locked, "Khoá tài khoản"), (Logout, "Đăng xuất"),
+        (View, "Xem file"), (Download, "Tải file"), (Export, "Xuất dữ liệu"),
+    ];
+
+    public static string Name(string code) => All.FirstOrDefault(x => x.Code == code).Name ?? code;
 }
 
 public interface IClock

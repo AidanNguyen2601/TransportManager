@@ -159,11 +159,24 @@ public sealed class ChargeService(IAppDbFactory dbf, ICurrentUser me, IClock clo
     }
 }
 
-public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory)
+public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory, IDataScope scope)
 {
     public static string StatusName(StatementStatus s) => s switch { StatementStatus.Draft => "Nháp", StatementStatus.Issued => "Chờ thanh toán", StatementStatus.PartiallyPaid => "Trả một phần", StatementStatus.Paid => "Đã thanh toán", _ => "Đã huỷ" };
     public static string MethodName(PaymentMethod m) => m switch { PaymentMethod.BankTransfer => "Chuyển khoản", PaymentMethod.Cash => "Tiền mặt", _ => "Bù trừ" };
     public static string PaymentStatusName(PaymentStatus s) => s switch { PaymentStatus.Pending => "Chờ xác nhận", PaymentStatus.Confirmed => "Đã xác nhận", _ => "Từ chối" };
+
+    /// <summary>Phạm vi dữ liệu: bảng kê phải thu theo người phụ trách khách hàng; phải trả (nhà cung cấp) không giới hạn.</summary>
+    private async Task<IQueryable<Statement>> Scoped(IQueryable<Statement> q, CancellationToken ct)
+    {
+        var o = me.IsCustomer ? null : (await scope.OwnersAsync(ct)).AsNullable();
+        return o is null ? q : q.Where(s => s.Kind == StatementKind.Payable || o.Contains(s.Partner!.SalesUserId));
+    }
+
+    private async Task<IQueryable<Charge>> ScopedCharges(IQueryable<Charge> q, CancellationToken ct)
+    {
+        var o = (await scope.OwnersAsync(ct)).AsNullable();
+        return o is null ? q : q.Where(c => c.Side == ChargeSide.Cost || o.Contains(c.Partner!.SalesUserId));
+    }
 
     /// <summary>Dòng chưa lên bảng kê. Phải thu chỉ lấy đơn đã giao, trừ khi chọn cả đơn đang chạy.</summary>
     private static IQueryable<Charge> Unbilled(IAppDb db, StatementKind kind, bool includeRunning)
@@ -178,7 +191,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
     {
         me.Require(Permissions.FinanceView);
         await using var db = dbf.Create();
-        var g = await Unbilled(db, kind, includeRunning).GroupBy(c => c.PartnerId).Select(x => new { x.Key, N = x.Count(), Sum = x.Sum(c => c.AmountVnd + c.VatVnd) }).ToListAsync(ct);
+        var g = await (await ScopedCharges(Unbilled(db, kind, includeRunning), ct)).GroupBy(c => c.PartnerId).Select(x => new { x.Key, N = x.Count(), Sum = x.Sum(c => c.AmountVnd + c.VatVnd) }).ToListAsync(ct);
         var ids = g.Select(x => x.Key).ToList();
         var names = await db.Set<Partner>().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
         return g.Select(x => new UnbilledPartner(x.Key, names[x.Key], x.N, x.Sum)).OrderByDescending(x => x.Total).ToList();
@@ -188,7 +201,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
     {
         me.Require(Permissions.FinanceView);
         await using var db = dbf.Create();
-        return await Unbilled(db, kind, includeRunning).Where(c => c.PartnerId == partnerId).OrderBy(c => c.Date).Select(c => new UnbilledCharge(c.Id, c.Date,
+        return await (await ScopedCharges(Unbilled(db, kind, includeRunning), ct)).Where(c => c.PartnerId == partnerId).OrderBy(c => c.Date).Select(c => new UnbilledCharge(c.Id, c.Date,
             c.OrderId != null ? c.Order!.Code : c.TripId != null ? db.Set<Trip>().Where(t => t.Id == c.TripId).Select(t => t.Code).FirstOrDefault() : db.Set<Shipment>().Where(s => s.Id == c.ShipmentId).Select(s => s.Code).FirstOrDefault(),
             c.OrderId != null ? c.Order!.Status : null, c.Description, c.AmountVnd, c.VatVnd)).ToListAsync(ct);
     }
@@ -200,6 +213,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
         await using var db = dbf.Create();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var p = await db.Set<Partner>().FirstOrDefaultAsync(x => x.Id == partnerId, ct) ?? throw new NotFoundException("đối tác");
+        if (kind == StatementKind.Receivable && (await scope.OwnersAsync(ct)).AsNullable() is { } owners && !owners.Contains(p.SalesUserId)) throw new ForbiddenException("Khách hàng này không thuộc phạm vi bạn phụ trách.");
         var s = new Statement { Code = await Numbering.NextAsync(db, kind == StatementKind.Receivable ? "PT" : "TR", clock.Today, ct), Kind = kind, PartnerId = partnerId, Date = date, DueDate = date.AddDays(p.PaymentTermDays), PaymentRef = NewRef(), Note = TextUtil.Trim(note) };
         db.Set<Statement>().Add(s);
         await db.SaveChangesAsync(ct);
@@ -222,7 +236,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
     {
         me.Require(Permissions.FinanceManage);
         await using var db = dbf.Create();
-        var s = await db.Set<Statement>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("bảng kê");
+        var s = await (await Scoped(db.Set<Statement>(), ct)).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("bảng kê");
         if (s.Status != StatementStatus.Draft) throw new AppException("Bảng kê đã phát hành.");
         s.Status = StatementStatus.Issued; s.ExternalInvoiceNo = TextUtil.Trim(externalInvoiceNo) ?? s.ExternalInvoiceNo;
         await db.SaveChangesAsync(ct);
@@ -235,7 +249,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
         me.Require(Permissions.FinanceManage);
         await using var db = dbf.Create();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var s = await db.Set<Statement>().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("bảng kê");
+        var s = await (await Scoped(db.Set<Statement>(), ct)).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("bảng kê");
         if (s.Status == StatementStatus.Cancelled) return;
         if (s.Paid > 0 || await db.Set<Payment>().AnyAsync(p => p.StatementId == id && p.Status == PaymentStatus.Pending, ct)) throw new AppException("Bảng kê đã có thanh toán, không huỷ được.");
         s.Status = StatementStatus.Cancelled;
@@ -250,7 +264,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
         var today = clock.Today;
         var q = db.Set<Statement>().AsNoTracking();
         if (me.IsCustomer) { var pid = me.RequirePartner(); q = q.Where(s => s.PartnerId == pid && s.Kind == StatementKind.Receivable && s.Status != StatementStatus.Draft && s.Status != StatementStatus.Cancelled); }
-        else { me.Require(Permissions.FinanceView); q = q.Where(s => s.Kind == kind); }
+        else { me.Require(Permissions.FinanceView); q = (await Scoped(q, ct)).Where(s => s.Kind == kind); }
         if (status is { } st) q = q.Where(s => s.Status == st);
         if (overdueOnly) q = q.Where(s => s.DueDate < today && (s.Status == StatementStatus.Issued || s.Status == StatementStatus.PartiallyPaid));
         if (!string.IsNullOrWhiteSpace(search)) { var p = $"%{TextUtil.Normalize(search)}%"; q = q.Where(s => EF.Functions.ILike(s.Code, p) || EF.Functions.ILike(s.PaymentRef, p) || EF.Functions.ILike(EF.Functions.Unaccent(s.Partner!.Name), p)); }
@@ -262,6 +276,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
     {
         var q = db.Set<Statement>().Include(s => s.Partner).AsQueryable();
         if (!tracking) q = q.AsNoTracking();
+        if (!me.IsCustomer) { me.Require(Permissions.FinanceView); q = await Scoped(q, ct); }
         var s = await q.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("bảng kê");
         if (me.IsCustomer) { if (s.PartnerId != me.PartnerId || s.Kind != StatementKind.Receivable || s.Status is StatementStatus.Draft or StatementStatus.Cancelled) throw new NotFoundException("bảng kê"); }
         else me.Require(Permissions.FinanceView);
@@ -286,7 +301,9 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
     {
         me.Require(Permissions.FinanceView);
         await using var db = dbf.Create();
+        var o = (await scope.OwnersAsync(ct)).AsNullable();
         var q = db.Set<Payment>().AsQueryable();
+        if (o is not null) q = q.Where(p => p.Statement!.Kind == StatementKind.Payable || o.Contains(p.Statement.Partner!.SalesUserId));
         if (kind is { } k) q = q.Where(p => p.Statement!.Kind == k);
         if (status is { } s) q = q.Where(p => p.Status == s);
         return await PaymentRows(q).ToPagedAsync(page, pageSize, ct);
@@ -337,11 +354,12 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
 
     public async Task DecidePaymentAsync(Guid paymentId, bool confirm, string? reason, CancellationToken ct = default)
     {
-        me.Require(Permissions.FinanceManage);
+        me.Require(Permissions.FinanceApprove);
         if (!confirm && string.IsNullOrWhiteSpace(reason)) throw new ValidationException("Nhập lý do từ chối.");
         await using var db = dbf.Create();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var sid = await db.Set<Payment>().Where(p => p.Id == paymentId).Select(p => (Guid?)p.StatementId).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("thanh toán");
+        if (!await (await Scoped(db.Set<Statement>(), ct)).AnyAsync(s => s.Id == sid, ct)) throw new NotFoundException("thanh toán");
         await LockAsync(db, sid, ct);
         var p = await db.Set<Payment>().Include(x => x.Statement).FirstAsync(x => x.Id == paymentId, ct);
         if (p.Status != PaymentStatus.Pending) throw new AppException("Khoản này đã được xử lý.");
@@ -370,7 +388,7 @@ public sealed class StatementService(IAppDbFactory dbf, ICurrentUser me, IClock 
         me.RequireAny(Permissions.FinanceView, Permissions.ReportView);
         await using var db = dbf.Create();
         var today = clock.Today;
-        var rows = await db.Set<Statement>().AsNoTracking().Where(s => s.Kind == kind && (s.Status == StatementStatus.Issued || s.Status == StatementStatus.PartiallyPaid)).Select(s => new { s.PartnerId, s.Partner!.Name, s.DueDate, Left = s.Total - s.Paid }).ToListAsync(ct);
+        var rows = await (await Scoped(db.Set<Statement>().AsNoTracking(), ct)).Where(s => s.Kind == kind && (s.Status == StatementStatus.Issued || s.Status == StatementStatus.PartiallyPaid)).Select(s => new { s.PartnerId, s.Partner!.Name, s.DueDate, Left = s.Total - s.Paid }).ToListAsync(ct);
         decimal Sum(IEnumerable<(int Days, decimal Left)> x, int from, int to) => x.Where(i => i.Days >= from && i.Days <= to).Sum(i => i.Left);
         return rows.GroupBy(r => (r.PartnerId, r.Name)).Select(g =>
         {
@@ -428,7 +446,7 @@ public static class FinanceModule
 {
     public static IServiceCollection AddFinanceModule(this IServiceCollection s)
     {
-        s.AddScoped<ChargeService>(); s.AddScoped<StatementService>(); s.AddScoped<ReportService>(); s.AddScoped<IReceivableQuery, ReceivableQuery>();
+        s.AddScoped<ChargeService>(); s.AddScoped<StatementService>(); s.AddScoped<ReportService>(); s.AddScoped<StandardReportService>(); s.AddScoped<IReceivableQuery, ReceivableQuery>();
         s.AddScoped<IScheduledJob, OverdueJob>(); s.AddScoped<IDashboardContributor, FinanceDashboard>();
         return s;
     }

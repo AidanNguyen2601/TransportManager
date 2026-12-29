@@ -2,42 +2,51 @@
 @inherits AppPage
 @inject AuditQueryService Svc
 @if (Denied) { <AccessDenied /> return; }
-<PageTitle2 Title="Nhật ký hệ thống" Subtitle="Mọi thay đổi dữ liệu: ai, lúc nào, thay đổi gì" />
+<PageTitle2 Title="Nhật ký thao tác" Subtitle="Ai làm gì, lúc nào, từ đâu: thay đổi dữ liệu, đăng nhập, đăng xuất, tải file. Bấm một dòng để xem chi tiết." />
 <MudPaper Outlined="true" Class="pa-3">
     <div class="toolbar">
-        <MudSelect T="string" Value="_type" ValueChanged="t => { _type = t; _page = 1; return Reload(); }" Label="Loại dữ liệu" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">
-            @foreach (var t in _types) { <MudSelectItem T="string" Value="t">@t</MudSelectItem> }
+        <MudSelect T="string" Value="_action" ValueChanged="a => { _action = a; return First(); }" Label="Thao tác" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">
+            @foreach (var (code, name) in AuditActions.All) { <MudSelectItem T="string" Value="code">@name</MudSelectItem> }
         </MudSelect>
-        <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Người thực hiện hoặc Id" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search" />
-        <MudDatePicker Date="_from" DateChanged="d => { _from = d; return Reload(); }" Label="Từ ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
-        <MudDatePicker Date="_to" DateChanged="d => { _to = d; return Reload(); }" Label="Đến ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
+        <MudSelect T="string" Value="_type" ValueChanged="t => { _type = t; return First(); }" Label="Loại dữ liệu" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search"
+                   ToStringFunc="@(t => t is null ? "" : AuditText.Type(t))">
+            @foreach (var t in _types.OrderBy(AuditText.Type)) { <MudSelectItem T="string" Value="t">@AuditText.Type(t)</MudSelectItem> }
+        </MudSelect>
+        <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; return First(); }" Placeholder="Người thực hiện, mã đối tượng hoặc IP" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudDatePicker Date="_from" DateChanged="d => { _from = d; return First(); }" Label="Từ ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
+        <MudDatePicker Date="_to" DateChanged="d => { _to = d; return First(); }" Label="Đến ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
     </div>
-    <MudSimpleTable Dense="true" Hover="true">
-        <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Đối tượng</th><th>Thay đổi</th></tr></thead>
-        <tbody>
-        @foreach (var a in _data?.Items ?? [])
-        {
-            <tr><td class="nowrap">@Fmt.DT(a.At)</td><td>@(a.UserName ?? "hệ thống")</td><td>@ActionText(a.Action)</td><td>@a.EntityType<br /><small class="muted">@a.EntityId</small></td>
-                <td><code class="json">@Short(a.Changes)</code></td></tr>
-        }
-        </tbody>
-    </MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="AuditEntry" Id="audit" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClick="Show" EmptyText="Không có dòng nhật ký nào khớp bộ lọc.">
+        <Columns>
+            <Col Key="at" Title="Thời gian" Class="nowrap">@Fmt.DT(context.At)</Col>
+            <Col Key="user" Title="Người thực hiện">@(context.UserName ?? "hệ thống")</Col>
+            <Col Key="action" Title="Thao tác"><StatusChip Text="@AuditActions.Name(context.Action)" Color="@AuditText.ActionColor(context.Action)" /></Col>
+            <Col Key="entity" Title="Đối tượng">@AuditText.Type(context.EntityType)<br /><small class="muted">@context.EntityId</small></Col>
+            <Col Key="ip" Title="Địa chỉ IP" Class="nowrap">@context.IpAddress</Col>
+            <Col Key="changes" Title="Chi tiết"><small class="json">@AuditText.Summary(context.Changes)</small></Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 @code {
+    [SupplyParameterFromQuery(Name = "user")] public string? UserQ { get; set; }
     private PagedResult<AuditEntry>? _data;
     private List<string> _types = [];
-    private string? _type, _search;
+    private string? _type, _action, _search;
     private DateTime? _from, _to;
-    private int _page = 1;
+    private int _page = 1, _size = 20;
 
     protected override async Task OnInitializedAsync()
     {
         if (!Can(Permissions.AdminAudit)) { Denied = true; return; }
-        _types = await Svc.EntityTypesAsync();
+        _search = UserQ;
+        _size = await PageSizeOf("audit");
+        _types = await Load(() => Svc.EntityTypesAsync()) ?? [];
         await Reload();
     }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_type, _search, Fmt.FromPicker(_from), Fmt.FromPicker(_to), _page));
-    private static string ActionText(string a) => a switch { "Added" => "Thêm", "Modified" => "Sửa", "Deleted" => "Xoá", _ => a };
-    private static string Short(string? s) => s is null ? "" : s.Length > 300 ? s[..300] + "…" : s;
+    private Task First() { _page = 1; return Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_type, _action, _search, Fmt.FromPicker(_from), Fmt.FromPicker(_to), _page, _size));
+
+    private Task Show(AuditEntry e) =>
+        Dialogs.ShowAsync<AuditDialog>("Chi tiết nhật ký", new DialogParameters<AuditDialog> { { x => x.Entry, e } }, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
 }

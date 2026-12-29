@@ -7,15 +7,23 @@
     <div class="toolbar">
         <MudToggleGroup T="bool" Value="_customers" ValueChanged="s => { _customers = s; _page = 1; return Reload(); }" Size="Size.Small" Color="Color.Primary"><MudToggleItem Value="true">Khách hàng</MudToggleItem><MudToggleItem Value="false">Nhà cung cấp</MudToggleItem></MudToggleGroup>
         <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Tên, mã, mã số thuế, điện thoại" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" /></div>
-    <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Mã</th><th>Tên</th><th>@(_customers ? "Người liên hệ" : "Loại")</th><th>Điện thoại</th><th>Mã số thuế</th><th class="num">Số ngày nợ</th>@if (_customers) { <th class="num">Hạn mức nợ</th> }<th></th></tr></thead><tbody>
-    @foreach (var p in _data?.Items ?? [])
-    {
-        <tr class="@(p.IsActive ? "" : "muted")"><td>@p.Code</td><td><b>@p.Name</b> <small class="muted">@(p.CountryCode == "VN" ? "" : p.CountryCode)</small><br /><small class="muted">@p.Address</small></td><td>@(_customers ? p.ContactName : PartnerService.CarrierName(p.Carrier))</td><td class="nowrap">@p.Phone</td><td>@p.TaxCode</td><td class="num">@p.PaymentTermDays</td>@if (_customers) { <td class="num nowrap">@(p.CreditLimit > 0 ? Fmt.Money(p.CreditLimit) : "Không giới hạn")</td> }
-            <td class="nowrap">@if (Can(Permissions.OrderView) && p.IsCustomer) { <MudTooltip Text="Đơn hàng"><MudIconButton Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" Href="@($"/orders?customer={p.Id}")" /></MudTooltip> }
-                @if (_edit) { @if (p.IsCustomer) { <MudTooltip Text="Tài khoản app"><MudIconButton Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" OnClick="() => { _acc = p; _accOpen = true; }" /></MudTooltip> }<MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(p)" /> }</td></tr>
-    }
-    </tbody></MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="Partner" Id="partners" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClass='p => p.IsActive ? null : "muted"' EmptyText="Không có đối tác nào khớp bộ lọc.">
+        <Columns>
+            <Col Key="code" Title="Mã">@context.Code</Col>
+            <Col Key="name" Title="Tên"><b>@context.Name</b> <small class="muted">@(context.CountryCode == "VN" ? "" : context.CountryCode)</small><br /><small class="muted">@context.Address</small></Col>
+            <Col Key="contact" Title="@(_customers ? "Người liên hệ" : "Loại")">@(_customers ? context.ContactName : PartnerService.CarrierName(context.Carrier))</Col>
+            <Col Key="phone" Title="Điện thoại" Class="nowrap">@context.Phone</Col>
+            <Col Key="email" Title="Email" Hidden="true">@context.Email</Col>
+            <Col Key="tax" Title="Mã số thuế">@context.TaxCode</Col>
+            <Col Key="term" Title="Số ngày nợ" Class="num">@context.PaymentTermDays</Col>
+            <Col Key="sales" Title="Phụ trách" Hidden="true" Show="_customers">@(context.SalesUserId is { } s && _names.TryGetValue(s, out var n) ? n : "")</Col>
+            <Col Key="credit" Title="Hạn mức nợ" Class="num nowrap" Show="_customers">@(context.CreditLimit > 0 ? Fmt.Money(context.CreditLimit) : "Không giới hạn")</Col>
+            <Col Key="actions" Fixed="true" Class="nowrap">
+                @if (Can(Permissions.OrderView) && context.IsCustomer) { <MudTooltip Text="Đơn hàng"><MudIconButton Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" Href="@($"/orders?customer={context.Id}")" /></MudTooltip> }
+                @if (_edit) { @if (context.IsCustomer) { <MudTooltip Text="Tài khoản app"><MudIconButton Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" OnClick="() => { _acc = context; _accOpen = true; }" /></MudTooltip> }<MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(context)" aria-label="Sửa" /> }
+            </Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 <MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }"><TitleContent>Khách hàng / đối tác</TitleContent><DialogContent><MudGrid Spacing="2">
     <MudItem xs="4" sm="3"><MudTextField @bind-Value="_m.Code" Label="Mã" Variant="Variant.Outlined" /></MudItem><MudItem xs="8" sm="9"><MudTextField @bind-Value="_m.Name" Label="Tên" Variant="Variant.Outlined" /></MudItem>
@@ -24,14 +32,22 @@
     <MudItem xs="12"><MudTextField @bind-Value="_m.Address" Label="Địa chỉ" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="4"><MudTextField @bind-Value="_m.ContactName" Label="Người liên hệ" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="4"><MudTextField @bind-Value="_m.Phone" Label="Điện thoại" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="4"><MudTextField @bind-Value="_m.Email" Label="Email" Variant="Variant.Outlined" /></MudItem>
     <MudItem xs="12" sm="4"><MudTextField @bind-Value="_m.BankAccount" Label="Tài khoản ngân hàng" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="4"><MudNumericField @bind-Value="_m.CreditLimit" Label="Hạn mức nợ (0: không giới hạn)" Format="N0" Min="0" HideSpinButtons="true" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="4"><MudNumericField @bind-Value="_m.PaymentTermDays" Label="Số ngày được nợ" Min="0" Variant="Variant.Outlined" /></MudItem>
-    <MudItem xs="12"><MudTextField @bind-Value="_m.Note" Label="Ghi chú" Variant="Variant.Outlined" /></MudItem><MudItem xs="12"><MudSwitch @bind-Value="_m.IsActive" Label="Đang giao dịch" Color="Color.Primary" /></MudItem>
+    @if (_m.IsCustomer) { <MudItem xs="12" sm="6"><UserSelect Label="Nhân viên phụ trách" @bind-Value="_m.SalesUserId" HelperText="Nhân viên chỉ xem khách mình phụ trách sẽ thấy khách này. Để trống: người tạo." /></MudItem> }
+    <MudItem xs="12" sm="@(_m.IsCustomer ? 6 : 12)"><MudTextField @bind-Value="_m.Note" Label="Ghi chú" Variant="Variant.Outlined" /></MudItem><MudItem xs="12"><MudSwitch @bind-Value="_m.IsActive" Label="Đang giao dịch" Color="Color.Primary" /></MudItem>
 </MudGrid></DialogContent><DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton></DialogActions></MudDialog>
 <MudDialog @bind-Visible="_accOpen" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }"><TitleContent>Tài khoản app · @_acc?.Name</TitleContent><DialogContent>@if (_acc is not null) { <AppAccounts Kind="UserKind.Customer" OwnerId="_acc.Id" Name="@_acc.ContactName" Phone="@_acc.Phone" /> }</DialogContent><DialogActions><MudButton OnClick="() => _accOpen = false">Đóng</MudButton></DialogActions></MudDialog>
 @code {
-    private PagedResult<Partner>? _data; private bool _customers = true, _open, _accOpen; private string? _search; private int _page = 1; private Partner _m = new(); private Partner? _acc;
+    private PagedResult<Partner>? _data; private bool _customers = true, _open, _accOpen; private string? _search; private int _page = 1, _size = 20; private Partner _m = new(); private Partner? _acc;
     private bool _edit => Can(Permissions.PartnerManage);
-    protected override Task OnInitializedAsync() { if (!Can(Permissions.PartnerManage) && !Can(Permissions.SalesView) && !Can(Permissions.FinanceView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _customers, null, _page));
+    [Inject] private IDirectory Directory { get; set; } = default!;
+    private Dictionary<Guid, string> _names = [];
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.PartnerManage) && !Can(Permissions.SalesView) && !Can(Permissions.FinanceView)) { Denied = true; return; } _size = await PageSizeOf("partners"); await Reload(); }
+    private async Task Reload()
+    {
+        _data = await Load(() => Svc.ListAsync(_search, _customers, null, _page, _size));
+        var ids = _data?.Items.Where(p => p.SalesUserId is not null).Select(p => p.SalesUserId!.Value).Distinct().ToList() ?? [];
+        _names = ids.Count == 0 ? [] : await Directory.NamesAsync(ids);
+    }
     private void Edit(Partner? p) { _m = p is null ? new Partner { IsCustomer = _customers, Carrier = _customers ? CarrierKind.None : CarrierKind.Trucking } : new Partner { Id = p.Id, Code = p.Code, Name = p.Name, IsCustomer = p.IsCustomer, Carrier = p.Carrier, TaxCode = p.TaxCode, CountryCode = p.CountryCode, Address = p.Address, ContactName = p.ContactName, Phone = p.Phone, Email = p.Email, BankAccount = p.BankAccount, CreditLimit = p.CreditLimit, PaymentTermDays = p.PaymentTermDays, SalesUserId = p.SalesUserId, Note = p.Note, IsActive = p.IsActive }; _open = true; }
     private async Task Save() { if (await Run(() => Svc.SaveAsync(_m), "Đã lưu")) { _open = false; await Reload(); } }
 }

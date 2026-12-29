@@ -97,7 +97,7 @@ public sealed class OrderEdit
     public List<CargoInput> Lines { get; set; } = [];
 }
 
-public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory, IReceivableQuery receivables)
+public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory, IReceivableQuery receivables, IDataScope scope)
 {
     private static string From(TransportOrder o) => o.Origin?.Name ?? o.PickupAddress;
 
@@ -106,7 +106,7 @@ public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock cloc
     {
         me.Require(Permissions.OrderView);
         await using var db = dbf.Create();
-        var q = db.Set<TransportOrder>().AsNoTracking();
+        var q = await Scoped(db.Set<TransportOrder>().AsNoTracking(), ct);
         if (status is { } s) q = q.Where(o => o.Status == s);
         if (openOnly) q = q.Where(o => o.Status < OrderStatus.Delivered);
         if (mode is { } m) q = q.Where(o => o.Mode == m);
@@ -131,10 +131,14 @@ public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock cloc
     }
 
     /// <summary>Đơn theo id có kiểm tra quyền: nhân viên cần quyền xem đơn, khách chỉ đơn của công ty mình.</summary>
+    /// <summary>Lọc theo phạm vi dữ liệu của nhân viên (khách hàng dùng app đã lọc theo công ty).</summary>
+    private async Task<IQueryable<TransportOrder>> Scoped(IQueryable<TransportOrder> q, CancellationToken ct) => SalesScope.Orders(q, (await scope.OwnersAsync(ct)).AsNullable());
+
     private async Task<TransportOrder> AccessibleAsync(IAppDb db, Guid id, bool tracking, CancellationToken ct)
     {
         var q = db.Set<TransportOrder>().Include(o => o.Customer).Include(o => o.Origin).Include(o => o.Destination).Include(o => o.Lines).AsQueryable();
         if (!tracking) q = q.AsNoTracking();
+        if (!me.IsCustomer) { me.Require(Permissions.OrderView); q = await Scoped(q, ct); }
         var o = await q.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đơn hàng");
         if (me.IsCustomer) { if (o.CustomerId != me.PartnerId) throw new NotFoundException("đơn hàng"); }
         else me.Require(Permissions.OrderView);
@@ -212,7 +216,7 @@ public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock cloc
         TransportOrder o;
         if (m.Id is { } id)
         {
-            o = await db.Set<TransportOrder>().Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đơn hàng");
+            o = await (await Scoped(db.Set<TransportOrder>(), ct)).Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đơn hàng");
             if (o.Status >= OrderStatus.InTransit) throw new AppException("Đơn đang vận chuyển hoặc đã xong, không sửa được thông tin hàng.");
             if (o.Status == OrderStatus.Planned && (o.Mode != m.Mode || o.OriginId != m.OriginId || o.DestinationId != m.DestinationId)) throw new AppException("Đơn đã xếp chuyến / lô. Gỡ khỏi chuyến trước khi đổi tuyến hoặc phương thức.");
         }
@@ -237,7 +241,7 @@ public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock cloc
     {
         me.Require(Permissions.OrderManage);
         await using var db = dbf.Create();
-        var o = await db.Set<TransportOrder>().Include(x => x.Customer).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đơn hàng");
+        var o = await (await Scoped(db.Set<TransportOrder>(), ct)).Include(x => x.Customer).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đơn hàng");
         if (o.Status != OrderStatus.Requested) throw new AppException("Đơn đã được xác nhận hoặc đã huỷ.");
         if (o.Customer!.CreditLimit > 0)
         {
@@ -259,7 +263,7 @@ public sealed class OrderService(IAppDbFactory dbf, ICurrentUser me, IClock cloc
         await using var db = dbf.Create();
         var o = await AccessibleAsync(db, id, true, ct);
         if (me.IsCustomer) { if (o.Status != OrderStatus.Requested) throw new AppException("Đơn đã xác nhận, vui lòng liên hệ để huỷ."); }
-        else me.Require(Permissions.OrderManage);
+        else me.Require(Permissions.OrderCancel);
         if (o.Status >= OrderStatus.Planned) throw new AppException("Đơn đã xếp chuyến / lô hoặc đã chạy. Gỡ khỏi chuyến trước khi huỷ.");
         if (await db.Set<Charge>().AnyAsync(c => c.OrderId == id && c.StatementId != null, ct)) throw new AppException("Đơn đã lên bảng kê công nợ, không huỷ được.");
         await db.Set<Charge>().Where(c => c.OrderId == id).ExecuteDeleteAsync(ct);

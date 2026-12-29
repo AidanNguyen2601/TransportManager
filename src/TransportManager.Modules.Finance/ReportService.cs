@@ -54,7 +54,7 @@ public sealed class ReportService(IAppDbFactory dbf, ICurrentUser me, IClock clo
             month.Select(o => new ProfitRow($"{o.Code} · {o.Customer}", 1, pnl[o.Id].Revenue, pnl[o.Id].Cost)).Where(r => r.Revenue > 0 && r.Margin < r.Revenue * 0.05m).OrderBy(r => r.Margin).Take(10).ToList());
     }
 
-    private static async Task<List<VehicleReport>> VehiclesAsync(IAppDb db, DateOnly from, DateOnly to, CancellationToken ct)
+    internal static async Task<List<VehicleReport>> VehiclesAsync(IAppDb db, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var a = VnTime.ToUtc(from, TimeOnly.MinValue); var b = VnTime.ToUtc(to.AddDays(1), TimeOnly.MinValue);
         var vehicles = await db.Set<Vehicle>().AsNoTracking().OrderBy(v => v.Plate).ToListAsync(ct);

@@ -23,6 +23,7 @@ public static class ClaimNames
     public const string Kind = "kind";            // staff | customer | driver
     public const string Partner = "partner";      // công ty khách hàng của tài khoản app
     public const string Driver = "driver";        // hồ sơ tài xế của tài khoản app
+    public const string Scope = "scope";          // phạm vi dữ liệu kinh doanh (DataScope)
 }
 
 public static class Principals
@@ -39,6 +40,7 @@ public static class Principals
         };
         if (u.DepartmentId is { } d) claims.Add(new(ClaimNames.Department, d.ToString()));
         claims.AddRange(u.Permissions.Select(p => new Claim(ClaimNames.Permission, p)));
+        claims.Add(new(ClaimNames.Scope, ((int)u.Scope).ToString()));
         claims.Add(new(ClaimNames.Kind, u.Kind switch { UserKind.Customer => "customer", UserKind.Driver => "driver", _ => "staff" }));
         if (u is { Kind: UserKind.Customer, PartnerId: { } p }) claims.Add(new(ClaimNames.Partner, p.ToString()));
         if (u is { Kind: UserKind.Driver, DriverId: { } dr }) claims.Add(new(ClaimNames.Driver, dr.ToString()));
@@ -55,7 +57,13 @@ public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser
     private ClaimsPrincipal? _circuitPrincipal;
     private HashSet<string>? _perms;
 
+    private string? _circuitIp;
+
     public void SetPrincipal(ClaimsPrincipal principal) { _circuitPrincipal = principal; _perms = null; }
+    /// <summary>Phiên Blazor không có HttpContext: IP lấy từ request đầu tiên (App.razor).</summary>
+    public void SetIp(string? ip) { if (!string.IsNullOrWhiteSpace(ip)) _circuitIp = ip; }
+    public string? IpAddress => _circuitIp ?? IpOf(http.HttpContext);
+    public static string? IpOf(HttpContext? ctx) => ctx?.Connection.RemoteIpAddress is { } a ? (a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a).ToString() : null;
 
     private ClaimsPrincipal? P => _circuitPrincipal ?? http.HttpContext?.User;
 
@@ -71,6 +79,8 @@ public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser
     public bool IsDriver => Kind == "driver";
     public Guid? PartnerId => IsCustomer && Guid.TryParse(P?.FindFirst(ClaimNames.Partner)?.Value, out var g) ? g : null;
     public Guid? DriverId => IsDriver && Guid.TryParse(P?.FindFirst(ClaimNames.Driver)?.Value, out var g) ? g : null;
+    /// <summary>Thiếu claim (phiên cũ trước khi có phạm vi): hẹp nhất cho an toàn, đăng nhập lại sẽ có đúng phạm vi.</summary>
+    public DataScope Scope => int.TryParse(P?.FindFirst(ClaimNames.Scope)?.Value, out var s) && Enum.IsDefined((DataScope)s) ? (DataScope)s : DataScope.Own;
 }
 
 public sealed class UserCircuitHandler(AuthenticationStateProvider asp, ICurrentUser user) : CircuitHandler, IDisposable

@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -12,8 +13,10 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLang();
   await api.load();
   api.onUnauthorized = () => navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+  lang.addListener(() => navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => homeFor()), (_) => false));
   runApp(const TransportApp());
 }
 
@@ -30,11 +33,12 @@ class TransportApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const navy = Color(0xFF0D3B66);
-    return MaterialApp(
-      title: 'Vận chuyển',
+    // đổi ngôn ngữ: MaterialApp nhận locale mới; main() mở lại màn hình chính để mọi chữ gọi lại tr()
+    return ValueListenableBuilder<String>(valueListenable: lang, builder: (context, l, _) => MaterialApp(
+      title: tr('Vận chuyển'),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
-      locale: const Locale('vi'),
+      locale: Locale(l),
       supportedLocales: const [Locale('vi'), Locale('en')],
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: ThemeData(
@@ -52,6 +56,6 @@ class TransportApp extends StatelessWidget {
         child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child)),
       ),
       home: homeFor(),
-    );
+    ));
   }
 }

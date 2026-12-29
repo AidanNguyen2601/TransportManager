@@ -22,3 +22,15 @@ public static class PagingExtensions
         return new PagedResult<T>(items, total, page, pageSize);
     }
 }
+
+public static class ListPagingExtensions
+{
+    /// <summary>Phân trang danh sách đã nằm trong bộ nhớ (danh sách nhỏ tải đủ một lần, ví dụ xe, tài xế).</summary>
+    public static PagedResult<T> ToPaged<T>(this IReadOnlyList<T> items, int page, int pageSize)
+    {
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var pages = Math.Max(1, (int)Math.Ceiling(items.Count / (double)pageSize));
+        page = Math.Clamp(page, 1, pages);
+        return new PagedResult<T>([.. items.Skip((page - 1) * pageSize).Take(pageSize)], items.Count, page, pageSize);
+    }
+}

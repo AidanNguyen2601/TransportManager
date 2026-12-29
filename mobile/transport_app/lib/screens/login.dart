@@ -1,3 +1,5 @@
+import '../i18n.dart';
+import '../widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -25,7 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => homeFor()));
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = tr(e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -45,10 +47,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Icon(Icons.local_shipping, size: 60, color: cs.primary),
                   const SizedBox(height: 8),
-                  const Text('Vận chuyển', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-                  const Text('Dành cho tài xế, khách hàng và quản lý', textAlign: TextAlign.center),
+                  Text(tr('Vận chuyển'), textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+                  Text(tr('Dành cho tài xế, khách hàng và quản lý'), textAlign: TextAlign.center),
                   const SizedBox(height: 28),
-                  TextField(controller: _name, autofillHints: const [AutofillHints.username], textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Số điện thoại hoặc tên đăng nhập', prefixIcon: Icon(Icons.person_outline))),
+                  TextField(controller: _name, autofillHints: const [AutofillHints.username], textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: tr('Số điện thoại hoặc tên đăng nhập'), prefixIcon: Icon(Icons.person_outline))),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _pwd,
@@ -56,24 +58,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     autofillHints: const [AutofillHints.password],
                     onSubmitted: (_) => _login(),
                     decoration: InputDecoration(
-                      labelText: 'Mật khẩu',
+                      labelText: tr('Mật khẩu'),
                       prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(tooltip: _hide ? 'Hiện mật khẩu' : 'Ẩn mật khẩu', icon: Icon(_hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hide = !_hide)),
+                      suffixIcon: IconButton(tooltip: _hide ? tr('Hiện mật khẩu') : tr('Ẩn mật khẩu'), icon: Icon(_hide ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hide = !_hide)),
                     ),
                   ),
                   if (!kIsWeb) ...[
                     const SizedBox(height: 12),
-                    TextField(controller: _server, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Địa chỉ máy chủ', helperText: 'VD http://192.168.1.10:8180', prefixIcon: Icon(Icons.dns_outlined))),
+                    TextField(controller: _server, keyboardType: TextInputType.url, decoration: InputDecoration(labelText: tr('Địa chỉ máy chủ'), helperText: 'VD http://192.168.1.10:8180', prefixIcon: Icon(Icons.dns_outlined))),
                   ],
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: cs.error))),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _busy ? null : _login,
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                    child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Đăng nhập'),
+                    child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr('Đăng nhập')),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Chưa có tài khoản? Liên hệ công ty vận chuyển để được cấp theo số điện thoại.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
+                  Text(tr('Chưa có tài khoản? Liên hệ công ty vận chuyển để được cấp theo số điện thoại.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 13)),
+                  const SizedBox(height: 16),
+                  const Center(child: LanguageSwitch()),
                 ]),
               ),
             ),

@@ -16,3 +16,9 @@
         </LayoutView>
     </NotFound>
 </Router>
+@code {
+    /// <summary>IP của request đầu tiên, dùng ghi nhật ký trong phiên Blazor (không có HttpContext).</summary>
+    [Parameter] public string? ClientIp { get; set; }
+    [Inject] private TransportManager.SharedKernel.ICurrentUser Me { get; set; } = default!;
+    protected override void OnInitialized() { if (Me is TransportManager.Web.Security.CurrentUser cu) cu.SetIp(ClientIp); }
+}

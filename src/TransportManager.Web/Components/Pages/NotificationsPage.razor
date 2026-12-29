@@ -18,14 +18,16 @@
         </div>
     }
 </MudPaper>
-@if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+@if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" PageSize="_size" PageSizeChanged="SetSize" /> }
 @code {
     private PagedResult<NotificationItem>? _data;
     private bool _unreadOnly;
-    private int _page = 1;
+    private int _page = 1, _size = 20;
 
-    protected override Task OnInitializedAsync() => Reload();
-    private async Task Reload() => _data = await Load(() => Notifications.ListAsync(_unreadOnly, _page));
+    protected override async Task OnInitializedAsync() { _size = await PageSizeOf(GridId); await Reload(); }
+    private const string GridId = "notifications";
+    private async Task SetSize(int s) { _size = s; _page = 1; await SavePageSize(GridId, s); await Reload(); }
+    private async Task Reload() => _data = await Load(() => Notifications.ListAsync(_unreadOnly, _page, _size));
 
     private async Task Open(NotificationItem n)
     {

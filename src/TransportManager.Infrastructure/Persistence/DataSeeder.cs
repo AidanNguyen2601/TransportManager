@@ -21,7 +21,7 @@ public sealed class SeedOptions
 }
 
 /// <summary>Áp migration và tạo dữ liệu khởi tạo. Chạy lại nhiều lần an toàn (chỉ tạo khi chưa có).</summary>
-public sealed class DataSeeder(DbContextOptions<AppDbContext> options, IPasswordHasher hasher, IOptions<SeedOptions> seed, ILogger<DataSeeder> log)
+public sealed class DataSeeder(DbContextOptions<AppDbContext> options, IPasswordHasher hasher, IOptions<SeedOptions> seed, ILogger<DataSeeder> log, IFileStorage storage)
 {
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -38,7 +38,7 @@ public sealed class DataSeeder(DbContextOptions<AppDbContext> options, IPassword
         var loc = SeedPorts(db);
         await db.SaveChangesAsync(ct);
 
-        if (seed.Value.Demo) await new DemoData(db, hasher.Hash(seed.Value.DemoPassword), roles, cat, loc).RunAsync(ct);
+        if (seed.Value.Demo) await new DemoData(db, hasher.Hash(seed.Value.DemoPassword), roles, cat, loc, storage).RunAsync(ct);
         log.LogInformation("Đã khởi tạo dữ liệu. Đăng nhập: admin / (Seed:AdminPassword)");
     }
 
@@ -48,13 +48,18 @@ public sealed class DataSeeder(DbContextOptions<AppDbContext> options, IPassword
         var list = new[]
         {
             R("ADMIN", "Quản trị hệ thống", "Toàn quyền", P.All.Select(x => x.Code).ToArray()),
-            R("GIAMDOC", "Giám đốc", "Xem toàn bộ, điều hành", P.All.Select(x => x.Code).Where(c => !c.StartsWith("admin.")).Append(P.Setup).ToArray()),
-            R("KINHDOANH", "Kinh doanh", "Khách hàng, bảng giá, báo giá, đơn hàng", P.PartnerManage, P.SalesView, P.SalesManage, P.OrderView, P.OrderManage, P.DispatchView, P.ForwardingView),
+            R("GIAMDOC", "Giám đốc", "Xem toàn bộ, điều hành", P.All.Select(x => x.Code).Where(c => !c.StartsWith("admin.") && c != P.ReportDesign).Append(P.Setup).ToArray()),
+            R("KINHDOANH", "Kinh doanh", "Khách hàng, bảng giá, báo giá, đơn hàng của khách mình phụ trách", P.PartnerManage, P.SalesView, P.SalesManage, P.OrderView, P.OrderManage, P.DispatchView, P.ForwardingView),
             R("DIEUPHOI", "Điều phối", "Ghép chuyến, giao xe, theo dõi chuyến", P.OrderView, P.OrderManage, P.DispatchView, P.DispatchManage, P.ForwardingView),
             R("CHUNGTU", "Chứng từ quốc tế", "Lô hàng, container, chứng từ, hải quan", P.OrderView, P.OrderManage, P.ForwardingView, P.ForwardingManage, P.DispatchView),
             R("KETOAN", "Kế toán", "Doanh thu, chi phí, bảng kê, thanh toán, báo cáo", P.OrderView, P.SalesView, P.DispatchView, P.ForwardingView, P.FinanceView, P.FinanceManage, P.ReportView),
             R("DOIXE", "Quản lý đội xe", "Xe, tài xế, bảo dưỡng, nhiên liệu", P.DispatchView, P.FleetManage),
         };
+        list.Single(r => r.Code == "KINHDOANH").DataScope = DataScope.Own; // nhân viên kinh doanh chỉ thấy khách mình phụ trách
+        // quyền tách nhỏ (huỷ đơn, duyệt chi phí, xác nhận tiền, xuất Excel...): vai trò có quyền gốc thì có luôn quyền tách
+        foreach (var r in list)
+            foreach (var (from, to) in P.SplitFrom)
+                if (r.Permissions.Contains(from) && !r.Permissions.Contains(to)) r.Permissions.Add(to);
         db.AddRange(list);
         return list.ToDictionary(r => r.Code);
     }
@@ -98,7 +103,7 @@ public sealed class DataSeeder(DbContextOptions<AppDbContext> options, IPassword
 }
 
 /// <summary>Dữ liệu mẫu: mọi tên công ty, người, biển số, số chứng từ đều là giả.</summary>
-internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, AppRole> roles, Dictionary<string, CatalogItem> cat, Dictionary<string, Location> loc)
+internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, AppRole> roles, Dictionary<string, CatalogItem> cat, Dictionary<string, Location> loc, IFileStorage storage)
 {
     private readonly Random _r = new(2026);
     private readonly DateTime _now = DateTime.UtcNow;
@@ -129,6 +134,9 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
         Statements();
         db.AddRange(_seq.Select(x => new NumberSequence { Key = x.Key, Value = x.Value }));
         await db.SaveChangesAsync(ct);
+        await FilesAsync(ct);
+        CustomReports();
+        await db.SaveChangesAsync(ct);
     }
 
     private void Users()
@@ -136,7 +144,10 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
         var dep = new Dictionary<string, Department>();
         foreach (var (c, n) in new[] { ("BGD", "Ban giám đốc"), ("KD", "Kinh doanh"), ("DP", "Điều phối vận tải"), ("CT", "Chứng từ - Giao nhận quốc tế"), ("KT", "Kế toán"), ("DX", "Đội xe") }) { dep[c] = new Department { Code = c, Name = n }; db.Add(dep[c]); }
         void U(string name, string full, string role, string d) { var u = new AppUser { UserName = name, FullName = full, Kind = UserKind.Staff, PasswordHash = pwd, DepartmentId = dep[d].Id, Email = $"{name}@example.vn", EmployeeCode = $"NV{_u.Count + 1:000}" }; u.Roles.Add(new UserRole { UserId = u.Id, RoleId = roles[role].Id }); db.Add(u); _u[name] = u; }
-        U("giamdoc", "Trần Quốc Thịnh", "GIAMDOC", "BGD"); U("kinhdoanh", "Lê Thị Mai Anh", "KINHDOANH", "KD"); U("dieuphoi", "Phạm Văn Đức", "DIEUPHOI", "DP"); U("chungtu", "Nguyễn Thu Hà", "CHUNGTU", "CT"); U("ketoan", "Võ Ngọc Lan", "KETOAN", "KT"); U("doixe", "Hồ Minh Tâm", "DOIXE", "DX");
+        U("giamdoc", "Trần Quốc Thịnh", "GIAMDOC", "BGD"); U("kinhdoanh", "Lê Thị Mai Anh", "KINHDOANH", "KD");
+        // ví dụ phạm vi dữ liệu: nhân viên kinh doanh thứ hai (chỉ khách mình phụ trách) và trưởng phòng (cả phòng kinh doanh, được cấp thêm quyền báo cáo)
+        U("kinhdoanh2", "Phan Ngọc Bích", "KINHDOANH", "KD");
+        U("truongkd", "Đinh Gia Huy", "KINHDOANH", "KD"); _u["truongkd"].DataScope = DataScope.Department; _u["truongkd"].GrantedPermissions = [Permissions.ReportView, Permissions.ReportExport]; U("dieuphoi", "Phạm Văn Đức", "DIEUPHOI", "DP"); U("chungtu", "Nguyễn Thu Hà", "CHUNGTU", "CT"); U("ketoan", "Võ Ngọc Lan", "KETOAN", "KT"); U("doixe", "Hồ Minh Tâm", "DOIXE", "DX");
         db.Add(new SystemSetting { Key = "company", Value = System.Text.Json.JsonSerializer.Serialize(new CompanyProfile { Name = "Công ty CP Logistics Mẫu", TaxCode = "0300000001", Address = "Số 1 đường Mẫu, TP.HCM", Hotline = "1900 0000", Email = "lienhe@example.vn", BankBin = "970436", BankName = "Vietcombank", BankAccountNo = "0000000000", BankAccountName = "CONG TY CP LOGISTICS MAU" }) });
     }
 
@@ -145,7 +156,7 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
         void C(string code, string name, string contact, string phone, decimal limit, int days, string tax) { var x = new Partner { Code = code, Name = name, IsCustomer = true, ContactName = contact, Phone = phone, Email = $"{code.ToLowerInvariant()}@example.vn", CreditLimit = limit, PaymentTermDays = days, TaxCode = tax, SalesUserId = _u["kinhdoanh"].Id, Address = "Địa chỉ mẫu" }; db.Add(x); _p[code] = x; }
         void S(string code, string name, CarrierKind k, int days = 30, string country = "VN") { var x = new Partner { Code = code, Name = name, Carrier = k, PaymentTermDays = days, CountryCode = country, Phone = $"028 {_r.Next(1000, 9999)} {_r.Next(1000, 9999)}" }; db.Add(x); _p[code] = x; }
         C("KH001", "Công ty CP Điện tử Sao Mai", "Đặng Hải Yến", "0903000001", 800_000_000, 30, "0301000011"); C("KH002", "Công ty TNHH May mặc Phú An", "Bùi Thanh Tùng", "0903000002", 500_000_000, 15, "0301000022");
-        C("KH003", "Công ty Thực phẩm Đồng Xanh", "Ngô Thị Hạnh", "0903000003", 300_000_000, 15, "0301000033"); C("KH004", "Công ty TNHH Nội thất Gỗ Việt", "Trịnh Văn Long", "0903000004", 0, 30, "0301000044"); C("KH005", "Công ty Thiết bị y tế An Khang", "Mai Phương Thảo", "0903000005", 200_000_000, 7, "0301000055");
+        C("KH003", "Công ty Thực phẩm Đồng Xanh", "Ngô Thị Hạnh", "0903000003", 300_000_000, 15, "0301000033"); _p["KH003"].SalesUserId = _u["kinhdoanh2"].Id; C("KH004", "Công ty TNHH Nội thất Gỗ Việt", "Trịnh Văn Long", "0903000004", 0, 30, "0301000044"); C("KH005", "Công ty Thiết bị y tế An Khang", "Mai Phương Thảo", "0903000005", 200_000_000, 7, "0301000055");
         S("NX01", "Nhà xe Hoàng Phát", CarrierKind.Trucking, 15); S("NX02", "Vận tải Trường Lộc", CarrierKind.Trucking); S("HT01", "Hãng tàu Biển Đông", CarrierKind.ShippingLine); S("HT02", "Hãng tàu Thái Bình Xanh", CarrierKind.ShippingLine); S("HB01", "Hãng bay Cánh Én", CarrierKind.Airline);
         S("CP01", "Chuyển phát Toàn Cầu", CarrierKind.Express); S("DL01", "Shanghai Sample Forwarding", CarrierKind.Agent, 30, "CN"); S("DL02", "Pacific Sample Logistics", CarrierKind.Agent, 30, "US"); S("HQ01", "Đại lý hải quan Minh Khôi", CarrierKind.CustomsBroker, 15);
         foreach (var c in new[] { "KH001", "KH002" }) db.Add(new AppUser { UserName = _p[c].Phone!, FullName = _p[c].ContactName!, Phone = _p[c].Phone, Email = _p[c].Email, Kind = UserKind.Customer, PartnerId = _p[c].Id, PasswordHash = pwd });
@@ -200,7 +211,7 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
         {
             Code = Code("DH", created), TrackingCode = "VC" + Rnd(10), CustomerId = _p[cust].Id, Mode = mode, Direction = dir, Status = st, OriginId = a.Id, DestinationId = b.Id, PickupAddress = pickupAddr ?? a.Address ?? a.Name, PickupContact = a.ContactName, PickupPhone = a.Phone,
             DeliveryAddress = deliverAddr ?? b.Address ?? b.Name, ConsigneeName = b.ContactName ?? "Người nhận mẫu", ConsigneePhone = b.Phone, PickupAt = pickup, DeliveryDue = due, CargoDescription = cargo, Packages = pk, GrossKg = kg, Cbm = cbm, Containers = cont, ContainerType = cont > 0 ? "40HC" : null,
-            ChargeableQty = Chargeable.Of(mode, kg, cbm, cont), Incoterm = dir == TradeDirection.Domestic ? null : dir == TradeDirection.Export ? "CIF" : "FOB", SalesUserId = _u["kinhdoanh"].Id, CreatedAt = created, CustomerRef = _r.Next(2) == 0 ? $"PO-{_r.Next(1000, 9999)}" : null, CargoValue = kg * 150_000
+            ChargeableQty = Chargeable.Of(mode, kg, cbm, cont), Incoterm = dir == TradeDirection.Domestic ? null : dir == TradeDirection.Export ? "CIF" : "FOB", SalesUserId = _p[cust].SalesUserId, CreatedAt = created, CustomerRef = _r.Next(2) == 0 ? $"PO-{_r.Next(1000, 9999)}" : null, CargoValue = kg * 150_000
         };
         db.Add(o); _orders.Add(o);
         Ms(o, MilestoneCode.Created, created);
@@ -386,7 +397,7 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
         Quotation Q(string cust, TransportMode m, TradeDirection d, string a, string b, string cargo, decimal kg, decimal cbm, int cont, QuoteStatus st, int age, int valid, params (string Fee, string Desc, decimal Qty, string Unit, decimal Price, string Cur, decimal Vat)[] lines)
         {
             var at = _now.AddDays(-age);
-            var q = new Quotation { Code = Code("BG", at), CustomerId = _p[cust].Id, Mode = m, Direction = d, OriginId = loc[a].Id, DestinationId = loc[b].Id, CargoDescription = cargo, GrossKg = kg, Cbm = cbm, Containers = cont, ContainerType = cont > 0 ? "40HC" : null, ChargeableQty = Chargeable.Of(m, kg, cbm, cont), ValidUntil = _today.AddDays(valid), Status = st, CreatedAt = at, SalesUserId = _u["kinhdoanh"].Id, TransitDays = m == TransportMode.SeaFcl ? 22 : 3, Terms = "Giá chưa gồm thuế nhập khẩu, phí lưu bãi và phí phát sinh ngoài phạm vi báo giá." };
+            var q = new Quotation { Code = Code("BG", at), CustomerId = _p[cust].Id, Mode = m, Direction = d, OriginId = loc[a].Id, DestinationId = loc[b].Id, CargoDescription = cargo, GrossKg = kg, Cbm = cbm, Containers = cont, ContainerType = cont > 0 ? "40HC" : null, ChargeableQty = Chargeable.Of(m, kg, cbm, cont), ValidUntil = _today.AddDays(valid), Status = st, CreatedAt = at, SalesUserId = _p[cust].SalesUserId, TransitDays = m == TransportMode.SeaFcl ? 22 : 3, Terms = "Giá chưa gồm thuế nhập khẩu, phí lưu bãi và phí phát sinh ngoài phạm vi báo giá." };
             var i = 0; foreach (var l in lines) q.Lines.Add(new QuotationLine { QuotationId = q.Id, ChargeCodeId = Fee(l.Fee), Description = l.Desc, Quantity = l.Qty, Unit = l.Unit, UnitPrice = l.Price, Currency = l.Cur, ExchangeRate = l.Cur == "USD" ? 26_300 : 1, VatRate = l.Vat, SortOrder = i++ });
             q.TotalVnd = q.Lines.Sum(l => l.AmountVnd + l.VatVnd); db.Add(q); return q;
         }
@@ -414,5 +425,80 @@ internal sealed class DemoData(AppDbContext db, string pwd, Dictionary<string, A
                     else if (kind == StatementKind.Receivable && p.Code == "KH002") db.Add(new Payment { StatementId = s.Id, Amount = s.Total, PaidOn = _today, Method = PaymentMethod.BankTransfer, Reference = s.PaymentRef, ReportedByCustomer = true });
                 }
         }
+    }
+
+    // ---------------- file đính kèm mẫu ----------------
+
+    private async Task AttachAsync(string ownerType, Guid ownerId, string fileName, string contentType, byte[] bytes, string? category, CancellationToken ct)
+    {
+        var key = await storage.SaveAsync(new MemoryStream(bytes), $"{ownerType}/{ownerId:N}", fileName, ct);
+        db.Add(new Attachment { OwnerType = ownerType, OwnerId = ownerId, FileName = fileName, ContentType = contentType, Size = bytes.Length, StorageKey = key, Category = category });
+    }
+
+    private async Task FilesAsync(CancellationToken ct)
+    {
+        var company = "Cong ty CP Logistics Mau";
+        // đơn đã giao: biên bản giao nhận (khách xem được), vài đơn có hợp đồng nội bộ
+        var delivered = _orders.Where(o => o.Status is OrderStatus.Delivered or OrderStatus.Completed).OrderByDescending(o => o.DeliveredAt).Take(12).ToList();
+        foreach (var (o, i) in delivered.Select((o, i) => (o, i)))
+        {
+            await AttachAsync(EntityTypes.Order, o.Id, $"Bien ban giao nhan {o.Code}.pdf", "application/pdf",
+                DemoFiles.Pdf($"BIEN BAN GIAO NHAN {o.Code}", company, $"Khach hang: {_p.Values.First(p => p.Id == o.CustomerId).Name}", $"Hang hoa: {o.CargoDescription}",
+                    $"So kien: {o.Packages} - Trong luong: {o.GrossKg:N0} kg", $"Giao luc: {o.DeliveredAt?.AddHours(7):HH:mm dd/MM/yyyy}", "Nguoi nhan da ky xac nhan."), null, ct);
+            if (i % 4 == 0)
+                await AttachAsync(EntityTypes.Order, o.Id, $"Hop dong van chuyen {o.Code}.pdf", "application/pdf", DemoFiles.Pdf($"HOP DONG VAN CHUYEN {o.Code}", company, "Ban noi bo, khach hang khong xem duoc."), AttachmentService.InternalCategory, ct);
+        }
+        // điểm dừng đã xong: ảnh chụp giao hàng
+        var stops = await db.Set<TripStop>().Where(s => s.Status == StopStatus.Done).OrderByDescending(s => s.DoneAt).Take(10).Select(s => s.Id).ToListAsync(ct);
+        foreach (var (id, i) in stops.Select((id, i) => (id, i)))
+            await AttachAsync(EntityTypes.TripStop, id, $"anh-giao-hang-{i + 1}.png", "image/png", DemoFiles.Png(320, 240, ((byte)(90 + i * 12), (byte)140, (byte)(200 - i * 8)), i), "photo", ct);
+        // chi phí tài xế: ảnh hoá đơn, biên lai
+        var expenses = await db.Set<DriverExpense>().OrderByDescending(e => e.At).Take(10).Select(e => e.Id).ToListAsync(ct);
+        foreach (var (id, i) in expenses.Select((id, i) => (id, i)))
+            await AttachAsync(EntityTypes.Expense, id, $"hoa-don-{i + 1}.png", "image/png", DemoFiles.Png(240, 320, ((byte)250, (byte)(245 - i * 5), (byte)220), 100 + i), "photo", ct);
+        // chứng từ lô quốc tế đã nhận
+        var docs = await db.Set<ShipmentDocument>().Where(d => d.Status != DocStatus.Missing).Select(d => new { d.Id, d.Name, d.DocNo }).Take(20).ToListAsync(ct);
+        foreach (var d in docs)
+            await AttachAsync(EntityTypes.ShipmentDoc, d.Id, $"{d.Name} {d.DocNo}".Trim() + ".pdf", "application/pdf", DemoFiles.Pdf(d.Name.ToUpperInvariant(), $"So: {d.DocNo ?? "(chua co so)"}", company), null, ct);
+        // xe: giấy đăng kiểm
+        foreach (var v in _v)
+            await AttachAsync(EntityTypes.Vehicle, v.Id, $"Giay dang kiem {v.Plate}.pdf", "application/pdf", DemoFiles.Pdf($"GIAY CHUNG NHAN KIEM DINH {v.Plate}", $"Loai xe: {v.Type} - {v.Brand} {v.Year}", $"Han kiem dinh: {v.InspectionExpiry:dd/MM/yyyy}"), null, ct);
+    }
+
+    // ---------------- báo cáo động mẫu ----------------
+
+    private void CustomReports()
+    {
+        void R(string name, string group, string desc, string sql, string ps, params string[] viewRoles) => db.Add(new CustomReport { Name = name, Group = group, Description = desc, Sql = sql, ParamsJson = ps, ViewRoleIds = [.. viewRoles.Select(r => roles[r].Id)] });
+        const string period = """[{"name":"tu_ngay","label":"Từ ngày","type":"date"},{"name":"den_ngay","label":"Đến ngày","type":"date"}]""";
+        R("Doanh thu theo khách hàng (SQL)", "Báo cáo động mẫu", "Ví dụ báo cáo động: doanh thu, số đơn theo khách hàng trong kỳ.", """
+            SELECT d.doi_tac AS khach_hang,
+                   count(DISTINCT d.so_don) AS so_don,
+                   sum(d.so_tien_vnd) AS doanh_thu,
+                   d.sales_user_id
+            FROM report.doanh_thu_chi_phi d
+            WHERE d.loai = 'Doanh thu' AND d.ngay BETWEEN @tu_ngay AND @den_ngay
+            GROUP BY d.doi_tac, d.sales_user_id
+            ORDER BY doanh_thu DESC
+            """, period);
+        R("Tỷ lệ trễ hẹn theo tuyến", "Báo cáo động mẫu", "Đơn giao trong kỳ theo vùng đi → vùng đến: số đơn, số đơn trễ, tỷ lệ trễ.", """
+            SELECT coalesce(vung_di, '?') || ' → ' || coalesce(vung_den, '?') AS tuyen,
+                   count(*) AS so_don,
+                   count(*) FILTER (WHERE tre_hen) AS so_don_tre,
+                   round(100.0 * count(*) FILTER (WHERE tre_hen) / count(*), 1) AS ty_le_tre,
+                   sales_user_id
+            FROM report.don_hang
+            WHERE ngay_giao BETWEEN @tu_ngay AND @den_ngay
+            GROUP BY 1, sales_user_id
+            ORDER BY ty_le_tre DESC, so_don DESC
+            """, period);
+        R("Chi phí nhiên liệu theo xe theo tháng", "Báo cáo động mẫu", "Số lít, số tiền nhiên liệu từng xe theo tháng, 6 tháng gần nhất.", """
+            SELECT bien_so, to_char(ngay, 'MM/YYYY') AS thang,
+                   sum(so_lit) AS so_lit, sum(so_tien) AS so_tien, count(*) AS so_lan_do
+            FROM report.nhien_lieu
+            WHERE ngay >= date_trunc('month', report.hom_nay()) - interval '5 months'
+            GROUP BY bien_so, date_trunc('month', ngay), to_char(ngay, 'MM/YYYY')
+            ORDER BY bien_so, date_trunc('month', ngay)
+            """, "[]", "ADMIN", "GIAMDOC", "KETOAN");
     }
 }

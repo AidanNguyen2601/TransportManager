@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224100959_Initial";
+    public override string LastMigrationId => "20261229022228_CustomReports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -49,6 +49,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("CreatedBy")
                     .HasColumnType("uuid")
                     .HasColumnName("created_by");
+
+                b.Property<int>("DataScope")
+                    .HasColumnType("integer")
+                    .HasColumnName("data_scope");
 
                 b.Property<string>("Description")
                     .HasColumnType("text")
@@ -101,6 +105,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("created_by");
 
+                b.Property<int?>("DataScope")
+                    .HasColumnType("integer")
+                    .HasColumnName("data_scope");
+
+                b.PrimitiveCollection<List<string>>("DeniedPermissions")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("denied_permissions");
+
                 b.Property<Guid?>("DepartmentId")
                     .HasColumnType("uuid")
                     .HasColumnName("department_id");
@@ -128,6 +141,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("full_name");
+
+                b.PrimitiveCollection<List<string>>("GrantedPermissions")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("granted_permissions");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("boolean")
@@ -289,7 +307,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Action")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
                     .HasColumnName("action");
 
                 b.Property<DateTime>("At")
@@ -310,6 +329,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("entity_type");
 
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("ip_address");
+
                 b.Property<Guid?>("UserId")
                     .HasColumnType("uuid")
                     .HasColumnName("user_id");
@@ -326,6 +350,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("EntityType", "EntityId")
                     .HasDatabaseName("ix_audit_log_entity_type_entity_id");
+
+                b.HasIndex("UserId", "At")
+                    .HasDatabaseName("ix_audit_log_user_id_at");
 
                 b.ToTable("audit_log", "core");
             });
@@ -388,6 +415,69 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_items_category_code");
 
                 b.ToTable("items", "catalog");
+            });
+
+        modelBuilder.Entity("TransportManager.Modules.Core.Domain.CustomReport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text")
+                    .HasColumnName("description");
+
+                b.Property<string>("Group")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("group");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
+                b.Property<string>("ParamsJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("params_json");
+
+                b.Property<string>("Sql")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("sql");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.PrimitiveCollection<List<Guid>>("ViewRoleIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("view_role_ids");
+
+                b.HasKey("Id")
+                    .HasName("pk_custom_reports");
+
+                b.ToTable("custom_reports", "core");
             });
 
         modelBuilder.Entity("TransportManager.Modules.Core.Domain.Department", b =>
@@ -851,6 +941,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_settings");
 
                 b.ToTable("settings", "core");
+            });
+
+        modelBuilder.Entity("TransportManager.Modules.Core.Domain.UserPreference", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("key");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<string>("Value")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("value");
+
+                b.HasKey("UserId", "Key")
+                    .HasName("pk_user_preferences");
+
+                b.ToTable("user_preferences", "core");
             });
 
         modelBuilder.Entity("TransportManager.Modules.Core.Domain.UserRole", b =>
@@ -2838,6 +2954,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_departments_departments_parent_id");
 
                 b.Navigation("Parent");
+            });
+
+        modelBuilder.Entity("TransportManager.Modules.Core.Domain.UserPreference", b =>
+            {
+                b.HasOne("TransportManager.Modules.Core.Domain.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_user_preferences_users_user_id");
             });
 
         modelBuilder.Entity("TransportManager.Modules.Core.Domain.UserRole", b =>

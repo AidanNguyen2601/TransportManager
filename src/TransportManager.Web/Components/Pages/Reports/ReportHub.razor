@@ -1,0 +1,50 @@
+@page "/reports"
+@inherits AppPage
+@inject StandardReportService Svc
+@inject CustomReportService Custom
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Báo cáo" Subtitle="Báo cáo chuẩn của hệ thống. Doanh thu, chi phí chưa gồm VAT. Báo cáo kinh doanh và công nợ phải thu chỉ gồm khách hàng trong phạm vi bạn được xem.">
+    <Actions>@if (Can(Permissions.ReportDesign)) { <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Code" Href="/reports/custom">Thiết kế báo cáo động</MudButton> }</Actions>
+</PageTitle2>
+@if (Can(Permissions.ReportView))
+{
+    <div class="section-label"><MudIcon Icon="@Icons.Material.Outlined.Insights" Size="Size.Small" />TỔNG QUAN</div>
+    <div class="report-cards mb-4">
+        <a class="report-card" href="/reports/month"><MudIcon Icon="@Icons.Material.Outlined.Dashboard" Color="Color.Primary" /><span><b>Tổng quan tháng</b><small>Đơn giao, đúng hẹn, doanh thu, lãi gộp, xu hướng 6 tháng, khách hàng lớn, đội xe.</small></span></a>
+    </div>
+}
+@foreach (var g in _reports.GroupBy(r => r.Group))
+{
+    <div class="section-label"><MudIcon Icon="@GroupIcon(g.Key)" Size="Size.Small" />@g.Key.ToUpperInvariant()</div>
+    <div class="report-cards mb-4">
+        @foreach (var r in g)
+        {
+            <a class="report-card" href="@($"/reports/{r.Code}")"><MudIcon Icon="@Icons.Material.Outlined.TableChart" Color="Color.Primary" /><span><b>@r.Name</b><small>@r.Description</small></span></a>
+        }
+    </div>
+}
+@foreach (var g in _custom.Where(c => c.IsActive).GroupBy(c => c.Group))
+{
+    <div class="section-label"><MudIcon Icon="@Icons.Material.Outlined.Code" Size="Size.Small" />@g.Key.ToUpperInvariant() <small class="muted">· báo cáo động</small></div>
+    <div class="report-cards mb-4">
+        @foreach (var r in g)
+        {
+            <a class="report-card" href="@($"/reports/custom/{r.Id}")"><MudIcon Icon="@Icons.Material.Outlined.QueryStats" Color="Color.Secondary" /><span><b>@r.Name</b><small>@r.Description</small></span></a>
+        }
+    </div>
+}
+@code {
+    private IReadOnlyList<ReportDef> _reports = [];
+    private List<CustomReportItem> _custom = [];
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.ReportView) && !Can(Permissions.FinanceView) && !Can(Permissions.ReportDesign)) { Denied = true; return; }
+        _reports = Svc.Available();
+        _custom = await Load(() => Custom.ListAsync()) ?? [];
+    }
+    private static string GroupIcon(string g) => g switch
+    {
+        "Kinh doanh" => Icons.Material.Outlined.Storefront, "Vận hành" => Icons.Material.Outlined.AltRoute, "Đội xe" => Icons.Material.Outlined.LocalShipping,
+        "Quốc tế" => Icons.Material.Outlined.Public, _ => Icons.Material.Outlined.AccountBalance
+    };
+}
