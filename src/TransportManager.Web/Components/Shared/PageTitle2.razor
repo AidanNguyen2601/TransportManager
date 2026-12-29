@@ -1,0 +1,17 @@
+@* Tiêu đề trang + nút thao tác bên phải *@
+<PageTitle>@Title · Quản lý vận chuyển</PageTitle>
+<div class="page-head">
+    <div>
+        @if (Crumb is not null) { <div class="crumb">@Crumb</div> }
+        <MudText Typo="Typo.h5" Class="page-title">@Title</MudText>
+        @if (Subtitle is not null) { <MudText Typo="Typo.body2" Class="muted">@Subtitle</MudText> }
+    </div>
+    <div class="page-actions">@Actions</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Crumb { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

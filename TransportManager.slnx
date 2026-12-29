@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TransportManager.SharedKernel/TransportManager.SharedKernel.csproj" />
+    <Project Path="src/TransportManager.Modules.Core/TransportManager.Modules.Core.csproj" />
+    <Project Path="src/TransportManager.Modules.Sales/TransportManager.Modules.Sales.csproj" />
+    <Project Path="src/TransportManager.Modules.Fleet/TransportManager.Modules.Fleet.csproj" />
+    <Project Path="src/TransportManager.Modules.Forwarding/TransportManager.Modules.Forwarding.csproj" />
+    <Project Path="src/TransportManager.Modules.Finance/TransportManager.Modules.Finance.csproj" />
+    <Project Path="src/TransportManager.Infrastructure/TransportManager.Infrastructure.csproj" />
+    <Project Path="src/TransportManager.Web/TransportManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TransportManager.Tests/TransportManager.Tests.csproj" />
+  </Folder>
+</Solution>

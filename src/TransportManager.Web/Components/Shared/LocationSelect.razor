@@ -1,0 +1,18 @@
+@inject LocationService Locations
+<MudAutocomplete T="LocationOption" Label="@Label" Value="_selected" ValueChanged="OnChanged" SearchFunc="Search" ToStringFunc="@(u => u?.ToString())" Clearable="true" ResetValueOnEmptyText="true" Variant="Variant.Outlined" MaxItems="60" HelperText="@HelperText" />
+@code {
+    [Parameter] public string Label { get; set; } = "Địa điểm";
+    [Parameter] public Guid? Value { get; set; }
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    private List<LocationOption> _all = [];
+    private LocationOption? _selected;
+    protected override async Task OnInitializedAsync() { _all = await Locations.OptionsAsync(); _selected = _all.FirstOrDefault(u => u.Id == Value); }
+    protected override void OnParametersSet() => _selected = _all.FirstOrDefault(u => u.Id == Value);
+    private Task<IEnumerable<LocationOption>> Search(string? text, CancellationToken ct)
+    {
+        var t = TextUtil.Normalize(text);
+        return Task.FromResult(string.IsNullOrEmpty(t) ? _all.AsEnumerable() : _all.Where(u => TextUtil.Normalize(u + " " + u.Zone).Contains(t)));
+    }
+    private async Task OnChanged(LocationOption? u) { _selected = u; await ValueChanged.InvokeAsync(u?.Id); }
+}

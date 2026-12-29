@@ -1,0 +1,10 @@
+<MudGrid Spacing="2">
+    <MudItem xs="12" sm="6"><PartnerSelect Label="@(Model.Mode switch { TransportMode.Air => "Hãng bay", TransportMode.Express => "Hãng chuyển phát", TransportMode.CrossBorder => "Nhà xe", _ => "Hãng tàu" })" Customers="false" @bind-Value="Model.CarrierId" /></MudItem>
+    <MudItem xs="12" sm="6"><PartnerSelect Label="Đại lý đầu nước ngoài" Customers="false" Kinds="@([CarrierKind.Agent])" @bind-Value="Model.AgentId" /></MudItem>
+    <MudItem xs="12" sm="6"><LocationSelect @bind-Value="Model.OriginPortId" Label="Nơi đi" /></MudItem><MudItem xs="12" sm="6"><LocationSelect @bind-Value="Model.DestPortId" Label="Nơi đến" /></MudItem>
+    <MudItem xs="6" sm="3"><MudTextField @bind-Value="Model.BookingNo" Label="Số booking" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="3"><MudTextField @bind-Value="Model.MasterNo" Label="@ShipmentService.MasterLabel(Model.Mode)" HelperText="@(Model.Mode == TransportMode.Air ? "VD 999-12345675" : null)" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6" sm="4"><MudTextField @bind-Value="Model.VesselFlight" Label="@(Model.Mode switch { TransportMode.Air => "Số hiệu chuyến bay", TransportMode.CrossBorder => "Biển số xe", _ => "Tên tàu" })" Variant="Variant.Outlined" /></MudItem><MudItem xs="6" sm="2"><MudTextField @bind-Value="Model.Voyage" Label="Số chuyến" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6" sm="3"><DtField @bind-Value="Model.Etd" Label="ETD" /></MudItem><MudItem xs="6" sm="3"><DtField @bind-Value="Model.Eta" Label="ETA" /></MudItem><MudItem xs="6" sm="3"><DtField @bind-Value="Model.CutOff" Label="Hạn hạ hàng" /></MudItem><MudItem xs="6" sm="3"><DtField @bind-Value="Model.DocCutOff" Label="Hạn nộp chứng từ" /></MudItem>
+    <MudItem xs="12"><MudTextField @bind-Value="Model.Note" Label="Ghi chú" Variant="Variant.Outlined" /></MudItem>
+</MudGrid>
+@code { [Parameter, EditorRequired] public Shipment Model { get; set; } = default!; }

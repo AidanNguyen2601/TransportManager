@@ -1,0 +1,32 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout LoginLayout
+<PageTitle>Đăng nhập · Quản lý vận chuyển</PageTitle>
+<div class="login-wrap">
+    <div class="login-side">
+        <div class="brand-big"><span class="brand-mark">V</span> Quản lý vận chuyển</div>
+        <p>Đơn hàng · điều phối · đội xe · hàng quốc tế · công nợ, cho cả vận chuyển trong nước và xuất nhập khẩu.</p>
+        <ul>
+            <li>Ghép nhiều đơn vào một chuyến, hệ thống chặn trùng xe và tài xế</li>
+            <li>Theo dõi lô đường biển, hàng không, đường bộ biên giới, phát nhanh</li>
+            <li>Lãi lỗ từng đơn, bảng kê công nợ và mã VietQR</li>
+        </ul>
+    </div>
+    <form method="post" action="/account/login" class="login-card">
+        <h1>Đăng nhập</h1>
+        @if (!string.IsNullOrEmpty(Error)) { <div class="login-error">@Error</div> }
+        <label for="u">Tên đăng nhập</label>
+        <input id="u" name="userName" autocomplete="username" required autofocus />
+        <label for="p">Mật khẩu</label>
+        <input id="p" name="password" type="password" autocomplete="current-password" required />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        <button type="submit">Đăng nhập</button>
+        <p class="login-hint"><a href="/track">Tra cứu đơn hàng</a> · <a href="/app/">Mở app khách hàng, tài xế</a></p>
+        <p class="login-hint">Quên mật khẩu? Liên hệ quản trị hệ thống để được cấp lại.</p>
+    </form>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+}

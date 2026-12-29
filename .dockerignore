@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/data/
+mobile/**/build/
+mobile/**/.dart_tool/
+tests/
+dist/
+.git/
+.vs/
+.env
+*.md

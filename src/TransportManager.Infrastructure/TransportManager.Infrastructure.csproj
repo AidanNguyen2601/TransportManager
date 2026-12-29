@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TransportManager.Modules.Core\TransportManager.Modules.Core.csproj" />
+    <ProjectReference Include="..\TransportManager.Modules.Sales\TransportManager.Modules.Sales.csproj" />
+    <ProjectReference Include="..\TransportManager.Modules.Fleet\TransportManager.Modules.Fleet.csproj" />
+    <ProjectReference Include="..\TransportManager.Modules.Forwarding\TransportManager.Modules.Forwarding.csproj" />
+    <ProjectReference Include="..\TransportManager.Modules.Finance\TransportManager.Modules.Finance.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+# Tạo file cài Android (.apk). Chạy ở thư mục gốc dự án:
+#   docker build -f mobile/transport_app/Dockerfile.android --output dist .
+# Kết quả: dist/vanchuyen.apk (ký bằng khoá debug, dùng nội bộ; lên Google Play cần khoá ký riêng)
+FROM ghcr.io/cirruslabs/flutter:stable AS apk
+WORKDIR /work
+RUN flutter create --platforms android --project-name transport_app --org vn.vanchuyen . >/dev/null && rm -rf test lib
+COPY mobile/transport_app/pubspec.yaml mobile/transport_app/analysis_options.yaml ./
+COPY mobile/transport_app/assets assets/
+RUN flutter pub get
+COPY mobile/transport_app/lib lib/
+# quyền mạng, vị trí, mở điện thoại / bản đồ; cho phép http vì máy chủ nội bộ chưa có HTTPS
+RUN sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application android:usesCleartextTraffic="true"#; s#android:label="[^"]*"#android:label="Vận chuyển"#' android/app/src/main/AndroidManifest.xml \
+    && sed -i 's#<queries>#<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>#' android/app/src/main/AndroidManifest.xml \
+    && flutter build apk --release
+
+FROM scratch
+COPY --from=apk /work/build/app/outputs/flutter-apk/app-release.apk /vanchuyen.apk

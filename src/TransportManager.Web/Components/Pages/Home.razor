@@ -1,0 +1,71 @@
+@page "/"
+@inherits AppPage
+@inject IEnumerable<IDashboardContributor> Parts
+@inject ReportService Reports
+@inject OrderService Orders
+
+<PageTitle2 Title="@($"Xin chào, {Me.FullName}")" Subtitle="@($"Hôm nay {Fmt.NowLocal:dddd, dd/MM/yyyy}")" />
+@if (_snap is not null)
+{
+    <div class="stat-row">
+        <div class="stat stat-info"><b>@_snap.Running</b><span>Chuyến đang chạy</span></div>
+        <div class="stat stat-success"><b>@_snap.DeliveredToday</b><span>Đơn giao trong ngày</span></div>
+        <div class="stat @(_snap.Late > 0 ? "stat-error" : "stat-success")"><b>@_snap.Late</b><span>Đơn trễ hẹn</span></div>
+        @if (_snap.MonthRevenue is { } r) { <div class="stat stat-info"><b>@Fmt.Money(r)</b><span>Doanh thu đơn giao tháng này</span></div> }
+        @if (_snap.MonthMargin is { } m) { <div class="stat @(m >= 0 ? "stat-success" : "stat-error")"><b>@Fmt.Money(m)</b><span>Lãi gộp tháng này</span></div> }
+        @if (_snap.OnTimeRate is { } o) { <div class="stat @(o >= 90 ? "stat-success" : "stat-warning")"><b>@o.ToString("0.#")%</b><span>Giao đúng hẹn tháng này</span></div> }
+        @if (_snap.Receivable is { } ar) { <div class="stat @(_snap.Overdue > 0 ? "stat-warning" : "stat-info")"><b>@Fmt.Money(ar)</b><span>Phải thu, quá hạn @Fmt.Money(_snap.Overdue ?? 0)</span></div> }
+    </div>
+}
+<MudGrid>
+    <MudItem xs="12" md="@(Can(Permissions.OrderView) ? 6 : 12)">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">Việc cần xử lý</MudText>
+            @if (_items is null) { <MudProgressLinear Indeterminate /> }
+            else if (_items.Count == 0) { <Empty Text="Không có việc nào." /> }
+            else
+            {
+                <div class="todo-grid">
+                    @foreach (var i in _items.OrderByDescending(i => i.Count > 0 && i.Severity != "info").ThenByDescending(i => i.Count))
+                    {
+                        <a class="@($"todo todo-{i.Severity} {(i.Count == 0 ? "todo-zero" : "")}")" href="@i.Link"><span class="todo-count">@i.Count</span><span class="todo-label">@i.Label</span></a>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </MudItem>
+    @if (Can(Permissions.OrderView))
+    {
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true">
+                <div class="d-flex mb-2"><MudText Typo="Typo.h6" Class="flex-grow-1">Đơn đang vận chuyển</MudText><MudLink Href="/orders?status=InTransit">Xem tất cả</MudLink></div>
+                @if (_running.Count == 0) { <Empty Text="Chưa có đơn nào đang chạy." /> }
+                @foreach (var o in _running)
+                {
+                    <a class="row-link" href="@($"/orders/{o.Id}")">
+                        <MudIcon Icon="@L.ModeIcon(o.Mode)" Color="Color.Primary" />
+                        <div class="flex-grow-1"><b>@o.Code</b> · @o.CustomerName<br /><small class="muted">@o.From → @o.To</small></div>
+                        <small class="@(o.Late ? "text-error" : "muted") nowrap">@(o.Late ? "Trễ hẹn " : "Hẹn ")@Fmt.T2(o.DeliveryDue)</small>
+                    </a>
+                }
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
+@code {
+    private List<DashboardItem>? _items;
+    private ManagerSnapshot? _snap;
+    private IReadOnlyList<OrderListItem> _running = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Can(Permissions.DispatchView) || Can(Permissions.ReportView)) _snap = await Load(() => Reports.SnapshotAsync());
+        if (Can(Permissions.OrderView)) _running = (await Load(() => Orders.ListAsync(null, OrderStatus.InTransit, false, null, null, null, false, 1, 8)))?.Items.ToList() ?? [];
+        var items = new List<DashboardItem>();
+        foreach (var p in Parts)
+        {
+            try { items.AddRange(await p.GetAsync(default)); } catch { /* một phân hệ lỗi không làm hỏng trang chủ */ }
+        }
+        _items = items;
+    }
+}

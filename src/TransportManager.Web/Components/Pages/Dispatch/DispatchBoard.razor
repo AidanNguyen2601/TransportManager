@@ -1,0 +1,47 @@
+@page "/dispatch"
+@inherits AppPage
+@inject TripService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Điều phối" Subtitle="Chọn một hoặc nhiều đơn, giao xe và tài xế, lập chuyến" />
+<div class="board">
+    <MudPaper Outlined="true" Class="pa-3">
+        <div class="toolbar"><b class="flex-grow-1">Đơn chờ xếp chuyến (@_all.Count)</b><MudTextField @bind-Value="_filter" Immediate="true" Placeholder="Lọc theo đơn, khách, địa chỉ" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-wide" /></div>
+        @if (!_loaded) { <MudProgressLinear Indeterminate /> } else if (_all.Count == 0) { <Empty Text="Tất cả đơn đã được xếp chuyến." /> }
+        <MudSimpleTable Dense="true" Hover="true" Class="clickable"><tbody>
+        @foreach (var c in Shown)
+        {
+            var on = _sel.Contains(c.OrderId);
+            <tr class="@(on ? "selected-row" : "")" @onclick="() => Toggle(c)"><td style="width:36px"><MudIcon Icon="@(on ? Icons.Material.Filled.CheckBox : Icons.Material.Outlined.CheckBoxOutlineBlank)" Color="@(on ? Color.Primary : Color.Default)" /></td>
+                <td><b>@c.Code</b> · @c.CustomerName <MudIcon Icon="@L.ModeIcon(c.Mode)" Size="Size.Small" /><br />@Route(c)<br /><small class="muted">@TripService.LegName(c.SuggestedLeg)</small></td>
+                <td class="num nowrap">@c.GrossKg.ToString("N0") kg<br /><small class="muted">@c.Cbm.ToString("0.#") m³ @(c.Containers > 0 ? $"· {c.Containers} cont" : "")</small></td>
+                <td class="nowrap"><small>Lấy @Fmt.T2(c.PickupAt)</small><br /><small class="@(c.DeliveryDue < DateTime.UtcNow ? "text-error" : "muted")">Giao @Fmt.T2(c.DeliveryDue)</small></td></tr>
+        }
+        </tbody></MudSimpleTable>
+    </MudPaper>
+    <div><MudPaper Outlined="true" Class="pa-4 sticky">
+        <MudText Typo="Typo.h6">Chuyến mới</MudText>
+        <MudText Class="muted mb-3">@(_sel.Count == 0 ? "Chọn đơn ở danh sách bên trái." : $"{_sel.Count} đơn · {Picked.Sum(x => x.GrossKg):N0} kg · {Picked.Sum(x => x.Cbm):0.#} m³")</MudText>
+        <TripForm Model="_m" GrossKg="Picked.Sum(x => x.GrossKg)" Cbm="Picked.Sum(x => x.Cbm)" />
+        @if (Can(Permissions.DispatchManage)) { <MudButton Class="mt-4" FullWidth="true" Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy || _sel.Count == 0" OnClick="Save">Lập chuyến</MudButton> }
+    </MudPaper></div>
+</div>
+@code {
+    private List<PlanCandidate> _all = []; private readonly HashSet<Guid> _sel = []; private string? _filter; private bool _loaded; private TripEdit _m = New();
+    private IEnumerable<PlanCandidate> Picked => _all.Where(c => _sel.Contains(c.OrderId));
+    private IEnumerable<PlanCandidate> Shown { get { var t = TextUtil.Normalize(_filter); return string.IsNullOrEmpty(t) ? _all : _all.Where(c => TextUtil.Normalize($"{c.Code} {c.CustomerName} {c.Pickup} {c.Delivery}").Contains(t)); } }
+    private static TripEdit New() { var s = Fmt.ToUtc(Fmt.NowLocal.Date.AddDays(1).AddHours(7)); return new TripEdit { PlannedStart = s, PlannedEnd = s.AddHours(10) }; }
+    private static string Route(PlanCandidate c) => c.SuggestedLeg switch { TripLeg.FirstMile => $"{c.Pickup} → {c.Port}", TripLeg.LastMile => $"{c.DestPort} → {c.Delivery}", _ => $"{c.Pickup} → {c.Delivery}" };
+    protected override Task OnInitializedAsync() { if (!Can(Permissions.DispatchView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
+    private async Task Reload() { _all = await Load(() => Svc.CandidatesAsync()) ?? []; _sel.RemoveWhere(id => _all.All(c => c.OrderId != id)); _loaded = true; }
+    private void Toggle(PlanCandidate c)
+    {
+        if (!_sel.Remove(c.OrderId)) _sel.Add(c.OrderId);
+        if (_sel.Count == 1 && Picked.First() is { PickupAt: { } p } f && p > DateTime.UtcNow) { var end = f.DeliveryDue is { } d && d > p && f.SuggestedLeg == TripLeg.Full ? d : p.AddHours(8); _m = new TripEdit { VehicleId = _m.VehicleId, DriverId = _m.DriverId, CarrierId = _m.CarrierId, HireCost = _m.HireCost, PlannedStart = p, PlannedEnd = end, Note = _m.Note }; }
+    }
+    private async Task Save()
+    {
+        _m.Orders = Picked.Select(c => new TripOrderInput(c.OrderId, c.SuggestedLeg)).ToList();
+        Guid id = default;
+        if (await Run(async () => id = await Svc.SaveAsync(_m), "Đã lập chuyến")) Nav.NavigateTo($"/trips/{id}"); else await Reload();
+    }
+}

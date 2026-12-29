@@ -1,0 +1,25 @@
+@page "/quotes"
+@inherits AppPage
+@inject QuotationService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Báo giá"><Actions>@if (Can(Permissions.SalesManage)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Href="/quotes/new">Tạo báo giá</MudButton> }</Actions></PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    <div class="toolbar">
+        <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Số báo giá, khách hàng" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" />
+        <MudSelect T="QuoteStatus?" Value="_status" ValueChanged="s => { _status = s; _page = 1; return Reload(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<QuoteStatus>()) { <MudSelectItem T="QuoteStatus?" Value="s">@SalesText.Quote(s)</MudSelectItem> }</MudSelect>
+    </div>
+    @if (_data?.Items.Count == 0) { <Empty Text="Chưa có báo giá." /> }
+    <MudSimpleTable Dense="true" Hover="true" Class="clickable"><thead><tr><th>Báo giá</th><th>Khách hàng</th><th>Phương thức</th><th>Tuyến</th><th class="num">Tổng gồm VAT</th><th>Hiệu lực đến</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var q in _data?.Items ?? [])
+    {
+        <tr @onclick='() => Nav.NavigateTo($"/quotes/{q.Id}")'><td class="nowrap"><b>@q.Code</b><br /><small class="muted">@Fmt.D(q.CreatedAt)</small></td><td>@q.CustomerName</td><td class="nowrap"><MudIcon Icon="@L.ModeIcon(q.Mode)" Size="Size.Small" /> @SalesText.Mode(q.Mode)</td><td>@q.From → @q.To</td><td class="num nowrap">@Fmt.Money(q.TotalVnd)</td><td>@Fmt.D(q.ValidUntil)</td><td><StatusChip Value="L.Of(q.Status)" /></td></tr>
+    }
+    </tbody></MudSimpleTable>
+    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+</MudPaper>
+@code {
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusQ { get; set; }
+    private PagedResult<QuoteListItem>? _data; private string? _search; private QuoteStatus? _status; private int _page = 1;
+    protected override Task OnInitializedAsync() { if (!Can(Permissions.SalesView)) { Denied = true; return Task.CompletedTask; } _status = Enum.TryParse<QuoteStatus>(StatusQ, out var s) ? s : null; return Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, _page));
+}

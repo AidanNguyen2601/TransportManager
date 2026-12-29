@@ -1,0 +1,15 @@
+@page "/finance/ageing"
+@inherits AppPage
+@inject StatementService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Tuổi nợ" Subtitle="Số tiền còn lại của bảng kê đã phát hành, chia theo số ngày quá hạn"><Actions><MudToggleGroup T="StatementKind" Value="_kind" ValueChanged="s => { _kind = s; return Reload(); }" Size="Size.Small" Color="Color.Primary"><MudToggleItem Value="StatementKind.Receivable">Phải thu</MudToggleItem><MudToggleItem Value="StatementKind.Payable">Phải trả</MudToggleItem></MudToggleGroup></Actions></PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">@if (_rows.Count == 0) { <Empty Text="Không có công nợ." /> } else {
+    <MudSimpleTable Dense="true"><thead><tr><th>Đối tác</th><th class="num">Chưa đến hạn</th><th class="num">1–30 ngày</th><th class="num">31–60 ngày</th><th class="num">61–90 ngày</th><th class="num">Trên 90 ngày</th><th class="num">Tổng</th></tr></thead><tbody>
+    @foreach (var r in _rows) { <tr><td>@r.Name</td><td class="num">@N(r.NotDue)</td><td class="num text-warning">@N(r.D30)</td><td class="num text-error">@N(r.D60)</td><td class="num text-error">@N(r.D90)</td><td class="num text-error">@N(r.Over90)</td><td class="num"><b>@N(r.Total)</b></td></tr> }
+    <tr><td><b>Tổng</b></td><td class="num"><b>@N(_rows.Sum(r => r.NotDue))</b></td><td class="num"><b>@N(_rows.Sum(r => r.D30))</b></td><td class="num"><b>@N(_rows.Sum(r => r.D60))</b></td><td class="num"><b>@N(_rows.Sum(r => r.D90))</b></td><td class="num"><b>@N(_rows.Sum(r => r.Over90))</b></td><td class="num"><b>@N(_rows.Sum(r => r.Total))</b></td></tr></tbody></MudSimpleTable> }</MudPaper>
+@code {
+    private StatementKind _kind; private List<AgeingRow> _rows = [];
+    private static string N(decimal v) => v == 0 ? "" : v.ToString("N0");
+    protected override Task OnInitializedAsync() { if (!Can(Permissions.FinanceView) && !Can(Permissions.ReportView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
+    private async Task Reload() => _rows = await Load(() => Svc.AgeingAsync(_kind)) ?? [];
+}

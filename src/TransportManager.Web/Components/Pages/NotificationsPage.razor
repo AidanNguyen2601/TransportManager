@@ -1,0 +1,43 @@
+@page "/notifications"
+@inherits AppPage
+@inject MyNotifications Notifications
+<PageTitle2 Title="Thông báo">
+    <Actions>
+        <MudSwitch T="bool" Value="_unreadOnly" ValueChanged="v => { _unreadOnly = v; _page = 1; return Reload(); }" Label="Chỉ chưa đọc" Color="Color.Primary" />
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.DoneAll" OnClick="ReadAll">Đánh dấu tất cả đã đọc</MudButton>
+    </Actions>
+</PageTitle2>
+<MudPaper Outlined="true">
+    @if (_data is { Items.Count: 0 }) { <Empty Text="Không có thông báo." /> }
+    @foreach (var n in _data?.Items ?? [])
+    {
+        <div class="row-link @(n.IsRead ? "" : "unread")" @onclick="() => Open(n)">
+            <MudIcon Icon="@Icons.Material.Outlined.Notifications" Color="@(n.IsRead ? Color.Default : Color.Primary)" />
+            <span class="flex-grow-1"><b>@n.Title</b><br /><small>@n.Message</small></span>
+            <small class="muted nowrap">@Fmt.DT(n.CreatedAt)</small>
+        </div>
+    }
+</MudPaper>
+@if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+@code {
+    private PagedResult<NotificationItem>? _data;
+    private bool _unreadOnly;
+    private int _page = 1;
+
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _data = await Load(() => Notifications.ListAsync(_unreadOnly, _page));
+
+    private async Task Open(NotificationItem n)
+    {
+        await Notifications.MarkReadAsync(n.Id);
+        Ui.NotifyChanged();
+        if (n.Link is not null) Nav.NavigateTo(n.Link); else await Reload();
+    }
+
+    private async Task ReadAll()
+    {
+        await Run(() => Notifications.MarkReadAsync(null), "Đã đánh dấu đã đọc");
+        Ui.NotifyChanged();
+        await Reload();
+    }
+}

@@ -1,0 +1,74 @@
+@page "/admin/roles"
+@inherits AppPage
+@inject RoleService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Vai trò & phân quyền" Subtitle="Một người có thể có nhiều vai trò; quyền là hợp của các vai trò. Thay đổi có hiệu lực khi người dùng đăng nhập lại.">
+    <Actions><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm vai trò</MudButton></Actions>
+</PageTitle2>
+<MudGrid>
+    @foreach (var r in _items)
+    {
+        <MudItem xs="12" md="6" lg="4">
+            <MudPaper Outlined="true" Class="pa-3 role-card">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.h6" Class="flex-grow-1">@r.Name</MudText>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(r)" />
+                    @if (!r.IsSystem) { <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(r)" /> }
+                </div>
+                <MudText Typo="Typo.caption" Class="muted">@r.Code · @r.UserCount người dùng @(r.IsSystem ? "· vai trò hệ thống" : "")</MudText>
+                <MudText Typo="Typo.body2" Class="mt-1">@r.Description</MudText>
+                <MudText Typo="Typo.caption" Class="mt-2 d-block">@r.Permissions.Count / @Permissions.All.Count quyền</MudText>
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }">
+    <TitleContent>Vai trò</TitleContent>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="4"><MudTextField @bind-Value="_code" Label="Mã" Variant="Variant.Outlined" Disabled="_editing is not null" /></MudItem>
+            <MudItem xs="8"><MudTextField @bind-Value="_name" Label="Tên vai trò" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="_desc" Label="Mô tả" Variant="Variant.Outlined" /></MudItem>
+        </MudGrid>
+        @foreach (var g in Permissions.All.GroupBy(p => p.Group))
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-3">@g.Key</MudText>
+            <div class="checks">
+                @foreach (var p in g)
+                {
+                    <MudCheckBox T="bool" Value="_perms.Contains(p.Code)" ValueChanged="v => { if (v) _perms.Add(p.Code); else _perms.Remove(p.Code); }" Label="@p.Name" Dense="true" Color="Color.Primary" />
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _open = false">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    private List<RoleItem> _items = [];
+    private RoleItem? _editing;
+    private string _code = "", _name = "";
+    private string? _desc;
+    private HashSet<string> _perms = [];
+    private bool _open;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.AdminRoles)) { Denied = true; return; }
+        await Reload();
+    }
+    private async Task Reload() => _items = await Load(() => Svc.ListAsync()) ?? [];
+    private void Edit(RoleItem? r)
+    {
+        _editing = r; _code = r?.Code ?? ""; _name = r?.Name ?? ""; _desc = r?.Description; _perms = r?.Permissions.ToHashSet() ?? [];
+        _open = true;
+    }
+    private async Task Save()
+    {
+        var item = new RoleItem(_editing?.Id ?? Guid.Empty, _code, _name, _desc, false, _perms.ToList(), 0);
+        if (await Run(() => Svc.SaveAsync(item), "Đã lưu vai trò")) { _open = false; await Reload(); }
+    }
+    private async Task Delete(RoleItem r) { if (await Confirm($"Xoá vai trò \"{r.Name}\"?", "Xoá") && await Run(() => Svc.DeleteAsync(r.Id), "Đã xoá")) await Reload(); }
+}

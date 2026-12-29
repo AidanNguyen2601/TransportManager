@@ -1,0 +1,80 @@
+@inherits AppPage
+@inject AttachmentService Files
+@using Microsoft.AspNetCore.Components.Forms
+<MudPaper Class="pa-3" Outlined="true">
+    <div class="d-flex align-center mb-2">
+        <MudText Typo="Typo.subtitle1" Class="flex-grow-1"><MudIcon Icon="@Icons.Material.Outlined.AttachFile" Size="Size.Small" /> @Title (@_items.Count)</MudText>
+        @if (_canEdit)
+        {
+            <MudFileUpload T="IReadOnlyList<IBrowserFile>" FilesChanged="Upload" MaximumFileCount="10">
+                <CustomContent>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Upload" Disabled="Busy"
+                               OnClick="@context.OpenFilePickerAsync">Tải lên</MudButton>
+                </CustomContent>
+            </MudFileUpload>
+        }
+    </div>
+    @if (Busy) { <MudProgressLinear Indeterminate Color="Color.Primary" /> }
+    @if (_items.Count == 0)
+    {
+        <MudText Typo="Typo.body2" Class="muted">Chưa có file.</MudText>
+    }
+    else
+    {
+        <MudSimpleTable Dense="true" Hover="true" Elevation="0">
+            <tbody>
+            @foreach (var f in _items)
+            {
+                <tr>
+                    <td><MudLink Href="@($"/files/{f.Id}")" Target="_blank">@f.FileName</MudLink>
+                        @if (f.Category is not null) { <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@f.Category</MudChip> }</td>
+                    <td class="muted nowrap">@Fmt.Size(f.Size)</td>
+                    <td class="muted nowrap">@f.UploadedBy · @Fmt.DT(f.CreatedAt)</td>
+                    <td class="nowrap" style="width:40px">
+                        @if (_canEdit) { <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(f)" /> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </MudSimpleTable>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public string OwnerType { get; set; } = "";
+    [Parameter, EditorRequired] public Guid OwnerId { get; set; }
+    [Parameter] public string Title { get; set; } = "File đính kèm";
+    [Parameter] public string? Category { get; set; }
+    [Parameter] public bool? CanEdit { get; set; }
+    private List<AttachmentItem> _items = [];
+    private bool _canEdit;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _canEdit = CanEdit ?? await Files.CanEditAsync(OwnerType, OwnerId);
+        await Reload();
+    }
+
+    private async Task Reload() => _items = await Load(() => Files.ListAsync(OwnerType, OwnerId)) ?? [];
+
+    private async Task Upload(IReadOnlyList<IBrowserFile>? files)
+    {
+        if (files is null) return;
+        foreach (var f in files)
+        {
+            await Run(async () =>
+            {
+                AttachmentService.ValidateFile(f.Name, f.Size);
+                await using var s = f.OpenReadStream(AttachmentService.MaxFileSize);
+                await Files.UploadAsync(OwnerType, OwnerId, s, f.Name, f.ContentType, f.Size, Category);
+            }, $"Đã tải lên {f.Name}");
+        }
+        await Reload();
+    }
+
+    private async Task Delete(AttachmentItem f)
+    {
+        if (!await Confirm($"Xoá file \"{f.FileName}\"?", "Xoá")) return;
+        if (await Run(() => Files.DeleteAsync(f.Id), "Đã xoá file")) await Reload();
+    }
+}

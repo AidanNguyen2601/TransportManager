@@ -1,0 +1,48 @@
+@inherits AppPage
+@inject CatalogService Catalog
+<div class="toolbar">
+    <MudSelect T="CatalogCategory" Value="_cat" ValueChanged="c => { _cat = c; return Reload(); }" Label="Danh mục" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">
+        @foreach (var c in Enum.GetValues<CatalogCategory>()) { <MudSelectItem Value="c">@CatalogService.CategoryName(c)</MudSelectItem> }
+    </MudSelect>
+    <span class="flex-grow-1"></span>
+    @if (Can(Permissions.Setup)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm</MudButton> }
+</div>
+<MudSimpleTable Dense="true" Hover="true">
+    <thead><tr><th>Mã</th><th>Tên</th><th>Mô tả</th><th class="num">Thứ tự</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var i in _items)
+    {
+        <tr class="@(i.IsActive ? "" : "muted")"><td>@i.Code</td><td>@i.Name</td><td>@i.Description</td><td class="num">@i.SortOrder</td>
+            <td class="nowrap">@if (Can(Permissions.Setup)) {
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(i)" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(i)" /> }</td></tr>
+    }
+    </tbody>
+</MudSimpleTable>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }">
+    <TitleContent>@CatalogService.CategoryName(_cat)</TitleContent>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudTextField @bind-Value="_m.Code" Label="Mã" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_m.Name" Label="Tên" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_m.Description" Label="Mô tả" Variant="Variant.Outlined" />
+            <MudNumericField @bind-Value="_m.SortOrder" Label="Thứ tự" Variant="Variant.Outlined" />
+            <MudSwitch @bind-Value="_m.IsActive" Label="Đang sử dụng" Color="Color.Primary" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _open = false">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    private CatalogCategory _cat = CatalogCategory.ChargeCode;
+    private List<CatalogItem> _items = [];
+    private CatalogItem _m = new();
+    private bool _open;
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _items = await Load(() => Catalog.ItemsAsync(_cat)) ?? [];
+    private void Edit(CatalogItem? i) { _m = i is null ? new CatalogItem { Category = _cat, SortOrder = _items.Count + 1 } : new CatalogItem { Id = i.Id, Category = i.Category, Code = i.Code, Name = i.Name, Description = i.Description, SortOrder = i.SortOrder, IsActive = i.IsActive }; _open = true; }
+    private async Task Save() { if (await Run(() => Catalog.SaveItemAsync(_m), "Đã lưu")) { _open = false; await Reload(); } }
+    private async Task Delete(CatalogItem i) { if (await Confirm($"Xoá \"{i.Name}\"?", "Xoá") && await Run(() => Catalog.DeleteAsync<CatalogItem>(i.Id), "Đã xoá")) await Reload(); }
+}

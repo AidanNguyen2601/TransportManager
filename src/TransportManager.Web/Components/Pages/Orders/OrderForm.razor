@@ -1,0 +1,136 @@
+@page "/orders/new"
+@page "/orders/{Id:guid}/edit"
+@inherits AppPage
+@inject OrderService Svc
+@inject CatalogService Catalog
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="@(Id is null ? "Tạo đơn hàng" : "Sửa đơn hàng")" Crumb="Đơn hàng" />
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="8">
+        <MudPaper Outlined="true" Class="pa-4 mb-3">
+            <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Dịch vụ</b></MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="8"><PartnerSelect Value="Empty(_m.CustomerId)" ValueChanged="v => _m.CustomerId = v ?? Guid.Empty" Disabled="Id is not null" /></MudItem>
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="_m.CustomerRef" Label="Số PO của khách" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12" sm="5"><MudSelect T="TransportMode" Value="_m.Mode" ValueChanged="SetMode" Label="Phương thức" Variant="Variant.Outlined">
+                    @foreach (var s in Enum.GetValues<TransportMode>()) { <MudSelectItem Value="s">@SalesText.Mode(s)</MudSelectItem> }</MudSelect></MudItem>
+                <MudItem xs="6" sm="4"><MudSelect @bind-Value="_m.Direction" Label="Chiều hàng" Variant="Variant.Outlined" Disabled="!Intl">
+                    @foreach (var s in Intl ? new[] { TradeDirection.Export, TradeDirection.Import } : new[] { TradeDirection.Domestic }) { <MudSelectItem Value="s">@SalesText.Direction(s)</MudSelectItem> }</MudSelect></MudItem>
+                <MudItem xs="6" sm="3"><MudSelect T="string" @bind-Value="_m.Incoterm" Label="Incoterm" Variant="Variant.Outlined" Disabled="!Intl" Clearable="true">
+                    @foreach (var s in SalesText.Incoterms) { <MudSelectItem Value="s">@s</MudSelectItem> }</MudSelect></MudItem>
+            </MudGrid>
+        </MudPaper>
+        <MudPaper Outlined="true" Class="pa-4 mb-3">
+            <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Lấy hàng và giao hàng</b></MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudStack Spacing="2">
+                        <LocationSelect @bind-Value="_m.OriginId" Label="@(Intl ? "Cảng / sân bay / cửa khẩu đi" : "Nơi lấy hàng")" HelperText="Dùng để tra bảng giá" />
+                        <MudTextField @bind-Value="_m.PickupAddress" Label="Địa chỉ lấy hàng" Variant="Variant.Outlined" Lines="2" HelperText="Để trống thì dùng địa chỉ của địa điểm" />
+                        <div class="d-flex" style="gap:8px"><MudTextField @bind-Value="_m.PickupContact" Label="Người giao" Variant="Variant.Outlined" /><MudTextField @bind-Value="_m.PickupPhone" Label="Điện thoại" Variant="Variant.Outlined" /></div>
+                        <DtField @bind-Value="_m.PickupAt" Label="Giờ lấy hàng" />
+                    </MudStack>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudStack Spacing="2">
+                        <LocationSelect @bind-Value="_m.DestinationId" Label="@(Intl ? "Cảng / sân bay / cửa khẩu đến" : "Nơi giao hàng")" HelperText="Dùng để tra bảng giá" />
+                        <MudTextField @bind-Value="_m.DeliveryAddress" Label="Địa chỉ giao hàng" Variant="Variant.Outlined" Lines="2" HelperText="Để trống thì dùng địa chỉ của địa điểm" />
+                        <div class="d-flex" style="gap:8px"><MudTextField @bind-Value="_m.ConsigneeName" Label="Người nhận" Variant="Variant.Outlined" /><MudTextField @bind-Value="_m.ConsigneePhone" Label="Điện thoại" Variant="Variant.Outlined" /></div>
+                        <DtField @bind-Value="_m.DeliveryDue" Label="Hẹn giao" />
+                    </MudStack>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.subtitle1" Class="mb-3"><b>Hàng hoá</b></MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.CargoDescription" Label="Tên hàng" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="6" sm="3"><MudSelect T="Guid?" @bind-Value="_m.CargoTypeId" Label="Loại hàng" Variant="Variant.Outlined" Clearable="true">
+                    @foreach (var c in _types) { <MudSelectItem T="Guid?" Value="c.Id">@c.Name</MudSelectItem> }</MudSelect></MudItem>
+                <MudItem xs="6" sm="3"><MudTextField @bind-Value="_m.HsCode" Label="Mã HS" Variant="Variant.Outlined" /></MudItem>
+                @if (_m.Mode == TransportMode.SeaFcl)
+                {
+                    <MudItem xs="6" sm="3"><MudNumericField @bind-Value="_m.Containers" Label="Số container" Min="1" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="6" sm="3"><MudSelect T="string" @bind-Value="_m.ContainerType" Label="Loại container" Variant="Variant.Outlined">
+                        @foreach (var c in SalesText.ContainerTypes) { <MudSelectItem Value="c">@c</MudSelectItem> }</MudSelect></MudItem>
+                }
+                <MudItem xs="6" sm="3"><MudNumericField @bind-Value="_m.CargoValue" Label="Giá trị hàng (đ)" Min="0" Format="N0" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="6" sm="3"><MudTextField @bind-Value="_m.Temperature" Label="Yêu cầu nhiệt độ" Placeholder="VD 2–8°C" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="6" sm="3"><MudSwitch @bind-Value="_m.IsDangerous" Label="Hàng nguy hiểm" Color="Color.Error" /></MudItem>
+                @if (_m.IsDangerous) { <MudItem xs="6" sm="3"><MudTextField @bind-Value="_m.UnNumber" Label="Số UN" Variant="Variant.Outlined" /></MudItem> }
+            </MudGrid>
+            <div class="d-flex align-center mt-3 mb-1"><b class="flex-grow-1">Chi tiết kiện</b><MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddLine">Thêm dòng</MudButton></div>
+            @if (_lines.Count == 0)
+            {
+                <MudGrid Spacing="2">
+                    <MudItem xs="4"><MudNumericField @bind-Value="_m.Packages" Label="Tổng số kiện" Min="0" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="4"><MudNumericField @bind-Value="_m.GrossKg" Label="Tổng kg" Min="0" Variant="Variant.Outlined" /></MudItem>
+                    <MudItem xs="4"><MudNumericField @bind-Value="_m.Cbm" Label="Tổng m³" Min="0" Variant="Variant.Outlined" /></MudItem>
+                </MudGrid>
+            }
+            else
+            {
+                <MudSimpleTable Dense="true"><thead><tr><th>Diễn giải</th><th>Số kiện</th><th>Dài cm</th><th>Rộng cm</th><th>Cao cm</th><th>Tổng kg</th><th class="num">m³</th><th></th></tr></thead><tbody>
+                @foreach (var l in _lines)
+                {
+                    <tr @key="l"><td><MudTextField @bind-Value="l.Description" Variant="Variant.Text" Margin="Margin.Dense" /></td>
+                        <td><MudNumericField @bind-Value="l.Packages" Min="1" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td><td><MudNumericField @bind-Value="l.LengthCm" Min="0" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td>
+                        <td><MudNumericField @bind-Value="l.WidthCm" Min="0" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td><td><MudNumericField @bind-Value="l.HeightCm" Min="0" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td>
+                        <td><MudNumericField @bind-Value="l.GrossKg" Min="0" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td><td class="num">@l.Cbm.ToString("0.###")</td>
+                        <td><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => _lines.Remove(l)" /></td></tr>
+                }
+                </tbody></MudSimpleTable>
+            }
+            <MudTextField @bind-Value="_m.Note" Label="Ghi chú" Variant="Variant.Outlined" Lines="2" Class="mt-3" />
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Outlined="true" Class="pa-4 sticky">
+            <MudText Typo="Typo.subtitle1"><b>Khối lượng tính cước</b></MudText>
+            <div class="big-num">@Chargeable.Of(_m.Mode, Kg, Cbm, _m.Containers).ToString("#,0.###") <small>@Chargeable.Unit(_m.Mode)</small></div>
+            <dl class="info compact"><dt>Khối lượng</dt><dd>@Kg.ToString("N1") kg</dd><dt>Thể tích</dt><dd>@Cbm.ToString("0.###") m³</dd></dl>
+            <MudText Typo="Typo.caption" Class="muted">@Rule</MudText>
+            <MudDivider Class="my-3" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="Busy" OnClick="Save">Lưu đơn</MudButton>
+            <MudButton FullWidth="true" Class="mt-2" Href="@(Id is { } i ? $"/orders/{i}" : "/orders")">Huỷ</MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private OrderEdit _m = new() { ContainerType = "40HC" };
+    private readonly List<CargoLine> _lines = [];
+    private List<CatalogItem> _types = [];
+    private bool Intl => SalesText.IsInternational(_m.Mode);
+    private decimal Kg => _lines.Count > 0 ? _lines.Sum(l => l.GrossKg) : _m.GrossKg;
+    private decimal Cbm => _lines.Count > 0 ? _lines.Sum(l => l.Cbm) : _m.Cbm;
+    private string Rule => _m.Mode switch
+    {
+        TransportMode.Air => "Lấy số lớn hơn giữa kg thực và kg thể tích (m³ × 1.000.000 ÷ 6.000), làm tròn lên 0,5 kg.", TransportMode.Express => "Lấy số lớn hơn giữa kg thực và kg thể tích (m³ × 1.000.000 ÷ 5.000), làm tròn lên 0,5 kg.",
+        TransportMode.SeaLcl => "Lấy số lớn hơn giữa tấn và m³, tối thiểu 1.", TransportMode.SeaFcl => "Tính theo số container.", TransportMode.Ftl => "Tính theo chuyến.", _ => "Lấy số lớn hơn giữa kg thực và m³ × 333."
+    };
+    private static Guid? Empty(Guid g) => g == Guid.Empty ? null : g;
+    private void SetMode(TransportMode m) { _m.Mode = m; _m.Direction = !SalesText.IsInternational(m) ? TradeDirection.Domestic : _m.Direction == TradeDirection.Domestic ? TradeDirection.Export : _m.Direction; if (m == TransportMode.SeaFcl && _m.Containers == 0) _m.Containers = 1; if (!Intl) _m.Incoterm = null; }
+    private void AddLine() => _lines.Add(new CargoLine { Description = _m.CargoDescription ?? "" });
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.OrderManage)) { Denied = true; return; }
+        _types = await Catalog.ItemsAsync(CatalogCategory.CargoType, activeOnly: true);
+        if (Id is not { } id) return;
+        var d = await Load(() => Svc.GetAsync(id));
+        if (d is null) return;
+        var o = d.Order;
+        _m = new OrderEdit { Id = o.Id, CustomerId = o.CustomerId, CustomerRef = o.CustomerRef, Mode = o.Mode, Direction = o.Direction, OriginId = o.OriginId, PickupAddress = o.PickupAddress, PickupContact = o.PickupContact, PickupPhone = o.PickupPhone, PickupAt = o.PickupAt,
+            DestinationId = o.DestinationId, DeliveryAddress = o.DeliveryAddress, ConsigneeName = o.ConsigneeName, ConsigneePhone = o.ConsigneePhone, DeliveryDue = o.DeliveryDue, Incoterm = o.Incoterm, CargoTypeId = o.CargoTypeId, CargoDescription = o.CargoDescription, HsCode = o.HsCode,
+            Packages = o.Packages, GrossKg = o.GrossKg, Cbm = o.Cbm, Containers = o.Containers, ContainerType = o.ContainerType ?? "40HC", CargoValue = o.CargoValue, IsDangerous = o.IsDangerous, UnNumber = o.UnNumber, Temperature = o.Temperature, SalesUserId = o.SalesUserId, Note = o.Note };
+        _lines.AddRange(o.Lines);
+    }
+
+    private async Task Save()
+    {
+        _m.Lines = _lines.Select(l => new CargoInput(l.Description, l.PackageType, l.Packages, l.LengthCm, l.WidthCm, l.HeightCm, l.GrossKg)).ToList();
+        Guid id = default;
+        if (await Run(async () => id = await Svc.SaveAsync(_m), "Đã lưu đơn hàng")) Nav.NavigateTo($"/orders/{id}");
+    }
+}

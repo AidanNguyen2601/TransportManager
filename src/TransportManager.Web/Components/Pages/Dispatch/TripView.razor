@@ -1,0 +1,59 @@
+@page "/trips/{Id:guid}"
+@inherits AppPage
+@inject TripService Svc
+@inject CatalogService Catalog
+@if (Denied) { <AccessDenied /> return; }
+@if (_d is null) { <MudProgressLinear Indeterminate /> return; }
+<PageTitle2 Title="@T.Code" Crumb="Chuyến xe" Subtitle="@($"{_d.Plate ?? "Chưa giao xe"} · {_d.DriverName ?? "chưa có tài xế"} {_d.DriverPhone}")">
+    <Actions><StatusChip Value="L.Of(T.Status)" />
+        @if (_manage)
+        {
+            @if (T.Status <= TripStatus.Assigned) { <MudButton Variant="Variant.Outlined" OnClick="Edit">Đổi xe, giờ chạy</MudButton><MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Cancel">Huỷ chuyến</MudButton> }
+            @if (T.Status == TripStatus.Assigned) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Start">Bắt đầu chuyến</MudButton> }
+        }</Actions>
+</PageTitle2>
+@foreach (var w in _d.Warnings) { <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@w</MudAlert> }
+@if (T.CancelReason is not null) { <MudAlert Severity="Severity.Info" Class="mb-2">Đã huỷ: @T.CancelReason</MudAlert> }
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="8"><MudPaper Outlined="true" Class="pa-4"><MudText Typo="Typo.subtitle1"><b>Điểm dừng</b></MudText>
+        @foreach (var s in _d.Stops)
+        {
+            <div class="stop"><b class="time-box">@s.Seq</b><div class="flex-grow-1"><b>@(s.Kind == StopKind.Pickup ? "Lấy hàng" : s.IsFinal ? "Giao hàng" : "Hạ tại cảng / sân bay")</b> · <MudLink Href="@($"/orders/{s.OrderId}")">@s.OrderCode</MudLink> · @s.CustomerName<br />@s.Place<br /><small class="muted">@s.Contact @s.Phone · @s.Cargo, @s.Packages kiện, @s.GrossKg.ToString("N0") kg</small>
+                @if (s.ReceiverName is not null) { <div>Người nhận: <b>@s.ReceiverName</b></div> } @if (s.FailReason is not null) { <div class="text-error">@s.FailReason</div> }
+                @if (s.Status is StopStatus.Done && s.Kind == StopKind.Delivery) { <AttachmentsPanel OwnerType="@EntityTypes.TripStop" OwnerId="s.Id" Title="Ảnh và chữ ký" /> }</div>
+                <div class="text-right nowrap"><StatusChip Value="L.Of(s.Status)" /><br /><small class="muted">@Fmt.T2(s.DoneAt ?? s.ArrivedAt)</small>
+                    @if (_manage && T.Status == TripStatus.InProgress && s.Status is StopStatus.Pending or StopStatus.Arrived)
+                    { <div>@if (s.Status == StopStatus.Pending) { <MudButton Size="Size.Small" OnClick="() => Act(s, StopStatus.Arrived)">Đã đến</MudButton> }<MudButton Size="Size.Small" Color="Color.Success" OnClick="() => Act(s, StopStatus.Done)">Xong</MudButton><MudButton Size="Size.Small" Color="Color.Error" OnClick="() => Act(s, StopStatus.Failed)">Không được</MudButton></div> }</div></div>
+        }
+    </MudPaper></MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Outlined="true" Class="pa-4 mb-3"><dl class="info compact"><dt>Khởi hành</dt><dd>@Fmt.DT(T.StartedAt ?? T.PlannedStart) @(T.StartedAt is null ? "(dự kiến)" : "")</dd><dt>Kết thúc</dt><dd>@Fmt.DT(T.CompletedAt ?? T.PlannedEnd) @(T.CompletedAt is null ? "(dự kiến)" : "")</dd>
+            @if (_d.CarrierName is not null) { <dt>Nhà xe</dt><dd>@_d.CarrierName</dd><dt>Cước thuê</dt><dd>@Fmt.Money(T.HireCost)</dd> } else { <dt>Loại xe</dt><dd>@_d.VehicleType</dd><dt>Đồng hồ km</dt><dd>@(T.StartOdometer?.ToString("N0") ?? "—") → @(T.EndOdometer?.ToString("N0") ?? "—")</dd> }
+            <dt>Hàng</dt><dd>@_d.GrossKg.ToString("N0") kg · @_d.Cbm.ToString("0.#") m³</dd>@if (T.LastPositionAt is { } p) { <dt>Vị trí</dt><dd><a href="@(FormattableString.Invariant($"https://www.google.com/maps?q={T.LastLat},{T.LastLng}"))" target="_blank">Xem bản đồ</a> <small class="muted">@Fmt.Ago(p)</small></dd> }<dt>Ghi chú</dt><dd>@T.Note</dd></dl></MudPaper>
+        <MudPaper Outlined="true" Class="pa-4"><div class="d-flex mb-2"><MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>Chi phí dọc đường</b></MudText>@if (_manage && T.Status is TripStatus.Assigned or TripStatus.InProgress or TripStatus.Completed) { <MudButton Size="Size.Small" OnClick="() => _exp = true">Thêm</MudButton> }</div>
+            @foreach (var e in _d.Expenses) { <div class="stop"><div class="flex-grow-1">@(e.TypeName ?? "Khác")<br /><small class="muted">@e.Note</small></div><div class="text-right">@Fmt.Money(e.Amount)<br /><StatusChip Value="L.Of(e.Status)" /></div></div> }
+            <div class="d-flex justify-space-between mt-2"><span class="muted">Đã duyệt</span><b>@Fmt.Money(_d.Expenses.Where(e => e.Status == ExpenseStatus.Approved).Sum(e => e.Amount))</b></div></MudPaper>
+    </MudItem>
+</MudGrid>
+<MudDialog @bind-Visible="_edit" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }"><TitleContent>Đổi xe, giờ chạy</TitleContent><DialogContent>@if (_m is not null) { <TripForm Model="_m" GrossKg="_d.GrossKg" Cbm="_d.Cbm" /> }</DialogContent><DialogActions><MudButton OnClick="() => _edit = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton></DialogActions></MudDialog>
+<MudDialog @bind-Visible="_exp" Options="new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }"><TitleContent>Chi phí dọc đường</TitleContent><DialogContent><MudStack Spacing="2"><MudSelect T="Guid?" @bind-Value="_expType" Label="Loại" Variant="Variant.Outlined">@foreach (var c in _types) { <MudSelectItem T="Guid?" Value="c.Id">@c.Name</MudSelectItem> }</MudSelect><MudNumericField @bind-Value="_expAmount" Label="Số tiền (đ)" Format="N0" HideSpinButtons="true" Variant="Variant.Outlined" /><MudTextField @bind-Value="_expNote" Label="Ghi chú" Variant="Variant.Outlined" /></MudStack></DialogContent><DialogActions><MudButton OnClick="() => _exp = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="AddExpense">Lưu</MudButton></DialogActions></MudDialog>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private TripDetail? _d; private Trip T => _d!.Trip; private bool _edit, _exp; private TripEdit? _m; private List<CatalogItem> _types = []; private Guid? _expType; private decimal _expAmount; private string? _expNote;
+    private bool _manage => Can(Permissions.DispatchManage);
+    protected override async Task OnParametersSetAsync() { if (!Can(Permissions.DispatchView)) { Denied = true; return; } _types = await Catalog.ItemsAsync(CatalogCategory.ExpenseType, activeOnly: true); await Reload(); }
+    private async Task Reload() { _d = await Load(() => Svc.GetAsync(Id)); if (_d is null) Nav.NavigateTo("/trips"); }
+    private async Task Edit() { _m = await Load(() => Svc.GetForEditAsync(Id)); _edit = _m is not null; }
+    private async Task Save() { if (await Run(() => Svc.SaveAsync(_m!), "Đã cập nhật chuyến")) { _edit = false; await Reload(); } }
+    private async Task Start() { if (await Run(() => Svc.StartAsync(Id, null), "Chuyến đã bắt đầu")) await Reload(); }
+    private async Task Cancel() { var r = await Prompt($"Huỷ chuyến {T.Code}", "Lý do"); if (r is not null && await Run(() => Svc.CancelAsync(Id, r), "Đã huỷ chuyến")) await Reload(); }
+    private async Task Act(StopView s, StopStatus to)
+    {
+        string? name = null, reason = null;
+        if (to == StopStatus.Done && s.Kind == StopKind.Delivery) { name = await Prompt("Hoàn thành giao hàng", "Tên người nhận"); if (name is null) return; }
+        if (to == StopStatus.Failed) { reason = await Prompt("Không thành công", "Lý do"); if (reason is null) return; }
+        var a = new StopAction(null, null, name, reason, null);
+        if (await Run(() => to switch { StopStatus.Arrived => Svc.ArriveAsync(s.Id, a), StopStatus.Done => Svc.CompleteStopAsync(s.Id, a), _ => Svc.FailStopAsync(s.Id, a) }, "Đã cập nhật")) await Reload();
+    }
+    private async Task AddExpense() { if (await Run(() => Svc.AddExpenseAsync(Id, _expType, _expAmount, _expNote), "Đã ghi, chờ duyệt")) { _exp = false; _expAmount = 0; _expNote = null; await Reload(); } }
+}

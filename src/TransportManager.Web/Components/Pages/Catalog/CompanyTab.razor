@@ -1,0 +1,11 @@
+@inherits AppPage
+@inject CompanyService Svc
+@if (_m is null) { return; }
+<MudGrid Spacing="2" Style="max-width:820px">
+    <MudItem xs="12" sm="8"><MudTextField @bind-Value="_m.Name" Label="Tên công ty" Variant="Variant.Outlined" /></MudItem><MudItem xs="12" sm="4"><MudTextField @bind-Value="_m.TaxCode" Label="Mã số thuế" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudTextField @bind-Value="_m.Address" Label="Địa chỉ" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.Hotline" Label="Tổng đài" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.Email" Label="Email" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudText Typo="Typo.subtitle2">Tài khoản nhận tiền (tạo mã VietQR trên bảng kê)</MudText></MudItem>
+    <MudItem xs="4"><MudTextField @bind-Value="_m.BankBin" Label="Mã BIN ngân hàng" HelperText="6 chữ số, VD 970436" Variant="Variant.Outlined" /></MudItem><MudItem xs="8"><MudTextField @bind-Value="_m.BankName" Label="Ngân hàng" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.BankAccountNo" Label="Số tài khoản" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.BankAccountName" Label="Chủ tài khoản" Variant="Variant.Outlined" /></MudItem>
+    @if (Can(Permissions.Setup)) { <MudItem xs="12"><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick='() => Run(() => Svc.SaveAsync(_m), "Đã lưu")'>Lưu</MudButton></MudItem> }
+</MudGrid>
+@code { private CompanyProfile? _m; protected override async Task OnInitializedAsync() => _m = await Load(() => Svc.GetAsync()); }

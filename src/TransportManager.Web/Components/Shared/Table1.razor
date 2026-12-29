@@ -1,0 +1,5 @@
+@* Bảng doanh thu, chi phí, lãi gộp *@
+<MudSimpleTable Dense="true"><thead><tr><th></th>@if (ShowOrders) { <th class="num">Đơn</th> }<th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Lãi gộp</th></tr></thead><tbody>
+@foreach (var r in Rows) { <tr><td>@r.Name</td>@if (ShowOrders) { <td class="num">@r.Orders</td> }<td class="num nowrap">@r.Revenue.ToString("N0")</td><td class="num nowrap">@r.Cost.ToString("N0")</td><td class="num nowrap @(r.Margin < 0 ? "text-error" : "")">@r.Margin.ToString("N0") <small class="muted">@(r.Rate is { } x ? $"{x:0.#}%" : "")</small></td></tr> }
+</tbody></MudSimpleTable>
+@code { [Parameter] public List<ProfitRow> Rows { get; set; } = []; [Parameter] public bool ShowOrders { get; set; } = true; }

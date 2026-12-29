@@ -1,0 +1,22 @@
+@using System.Net.Http
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.JSInterop
+@using MudBlazor
+@using TransportManager.SharedKernel
+@using TransportManager.Modules.Core.Domain
+@using TransportManager.Modules.Core.Application
+@using TransportManager.Web
+@using TransportManager.Web.Components
+@using TransportManager.Web.Components.Layout
+@using TransportManager.Web.Components.Shared
+@attribute [Authorize]
+@using TransportManager.Modules.Sales
+@using TransportManager.Modules.Fleet
+@using TransportManager.Modules.Forwarding
+@using TransportManager.Modules.Finance
+@using TransportManager.Web.Api

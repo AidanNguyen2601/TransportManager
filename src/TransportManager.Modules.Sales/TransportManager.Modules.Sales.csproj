@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\TransportManager.SharedKernel\TransportManager.SharedKernel.csproj" />
+    <ProjectReference Include="..\TransportManager.Modules.Core\TransportManager.Modules.Core.csproj" />
+  </ItemGroup>
+</Project>

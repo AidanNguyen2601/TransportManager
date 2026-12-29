@@ -1,0 +1,42 @@
+@inject UserAdminService Users
+<div>
+    <MudAutocomplete T="UserOption" @ref="_ac" Label="@Label" Value="null" ValueChanged="Add" SearchFunc="Search" ToStringFunc="@(u => u?.ToString())"
+                     Variant="Variant.Outlined" Dense="true" ResetValueOnEmptyText="true" CoerceText="false" MaxItems="50" HelperText="Gõ tên để thêm" />
+    <div class="chips">
+        @foreach (var id in Values)
+        {
+            var u = _all.FirstOrDefault(x => x.Id == id);
+            <MudChip T="string" Size="Size.Small" OnClose="@(() => Remove(id))">@(u?.FullName ?? "?")</MudChip>
+        }
+    </div>
+</div>
+@code {
+    [Parameter] public string Label { get; set; } = "Người dùng";
+    [Parameter] public List<Guid> Values { get; set; } = [];
+    [Parameter] public EventCallback<List<Guid>> ValuesChanged { get; set; }
+    private List<UserOption> _all = [];
+    private MudAutocomplete<UserOption>? _ac;
+
+    protected override async Task OnInitializedAsync() => _all = await Users.OptionsAsync();
+
+    private Task<IEnumerable<UserOption>> Search(string? text, CancellationToken ct)
+    {
+        var t = TextUtil.Normalize(text);
+        var q = _all.Where(u => !Values.Contains(u.Id));
+        return Task.FromResult(string.IsNullOrEmpty(t) ? q : q.Where(u => TextUtil.Normalize(u.ToString()).Contains(t)));
+    }
+
+    private async Task Add(UserOption? u)
+    {
+        if (u is null || Values.Contains(u.Id)) return;
+        Values = [.. Values, u.Id];
+        await ValuesChanged.InvokeAsync(Values);
+        if (_ac is not null) await _ac.ClearAsync();
+    }
+
+    private async Task Remove(Guid id)
+    {
+        Values = Values.Where(x => x != id).ToList();
+        await ValuesChanged.InvokeAsync(Values);
+    }
+}

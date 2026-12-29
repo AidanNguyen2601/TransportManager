@@ -1,0 +1,43 @@
+@page "/admin/audit"
+@inherits AppPage
+@inject AuditQueryService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Nhật ký hệ thống" Subtitle="Mọi thay đổi dữ liệu: ai, lúc nào, thay đổi gì" />
+<MudPaper Outlined="true" Class="pa-3">
+    <div class="toolbar">
+        <MudSelect T="string" Value="_type" ValueChanged="t => { _type = t; _page = 1; return Reload(); }" Label="Loại dữ liệu" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">
+            @foreach (var t in _types) { <MudSelectItem T="string" Value="t">@t</MudSelectItem> }
+        </MudSelect>
+        <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Người thực hiện hoặc Id" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search" />
+        <MudDatePicker Date="_from" DateChanged="d => { _from = d; return Reload(); }" Label="Từ ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
+        <MudDatePicker Date="_to" DateChanged="d => { _to = d; return Reload(); }" Label="Đến ngày" Variant="Variant.Outlined" Margin="Margin.Dense" DateFormat="dd/MM/yyyy" Class="search" />
+    </div>
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Đối tượng</th><th>Thay đổi</th></tr></thead>
+        <tbody>
+        @foreach (var a in _data?.Items ?? [])
+        {
+            <tr><td class="nowrap">@Fmt.DT(a.At)</td><td>@(a.UserName ?? "hệ thống")</td><td>@ActionText(a.Action)</td><td>@a.EntityType<br /><small class="muted">@a.EntityId</small></td>
+                <td><code class="json">@Short(a.Changes)</code></td></tr>
+        }
+        </tbody>
+    </MudSimpleTable>
+    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+</MudPaper>
+@code {
+    private PagedResult<AuditEntry>? _data;
+    private List<string> _types = [];
+    private string? _type, _search;
+    private DateTime? _from, _to;
+    private int _page = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.AdminAudit)) { Denied = true; return; }
+        _types = await Svc.EntityTypesAsync();
+        await Reload();
+    }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_type, _search, Fmt.FromPicker(_from), Fmt.FromPicker(_to), _page));
+    private static string ActionText(string a) => a switch { "Added" => "Thêm", "Modified" => "Sửa", "Deleted" => "Xoá", _ => a };
+    private static string Short(string? s) => s is null ? "" : s.Length > 300 ? s[..300] + "…" : s;
+}

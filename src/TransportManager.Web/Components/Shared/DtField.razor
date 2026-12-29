@@ -1,0 +1,19 @@
+@* Ô ngày giờ (giờ Việt Nam), giá trị lưu UTC *@
+<MudTextField T="string" Value="_text" ValueChanged="OnChanged" Label="@Label" InputType="InputType.DateTimeLocal" Variant="Variant.Outlined" ShrinkLabel="true" HelperText="@HelperText" Margin="Margin" />
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public DateTime? Value { get; set; }
+    [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public Margin Margin { get; set; } = Margin.None;
+    private const string F = "yyyy-MM-dd'T'HH:mm";
+    private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+    private string? _text;
+    protected override void OnParametersSet() => _text = Value is { } v ? VnTime.ToLocal(v).ToString(F, Inv) : null;
+    private async Task OnChanged(string? s)
+    {
+        _text = s;
+        Value = DateTime.TryParseExact(s, [F, "yyyy-MM-dd'T'HH:mm:ss"], Inv, System.Globalization.DateTimeStyles.None, out var d) ? VnTime.ToUtc(d) : null;
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

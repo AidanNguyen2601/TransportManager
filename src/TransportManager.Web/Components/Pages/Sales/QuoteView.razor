@@ -1,0 +1,36 @@
+@page "/quotes/{Id:guid}"
+@inherits AppPage
+@inject QuotationService Svc
+@inject CompanyService Company
+@inject IJSRuntime Js
+@if (_d is null) { <MudProgressLinear Indeterminate /> return; }
+<PageTitle2 Title="@($"Báo giá {Q.Code}")" Crumb="@_c?.Name" Subtitle="@_d.CustomerName">
+    <Actions><StatusChip Value="L.Of(Q.Status)" />
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Print" OnClick='() => Js.InvokeVoidAsync("print")'>In</MudButton>
+        @if (Can(Permissions.SalesManage))
+        {
+            @if (Q.Status != QuoteStatus.Accepted) { <MudButton Variant="Variant.Outlined" Href="@($"/quotes/{Q.Id}/edit")">Sửa</MudButton> }
+            @if (Q.Status == QuoteStatus.Draft) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Send">Gửi khách</MudButton> }
+            @if (Q.Status == QuoteStatus.Sent) { <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Reject">Khách từ chối</MudButton><MudButton Variant="Variant.Filled" Color="Color.Success" Disabled="Busy" OnClick="Accept">Khách đồng ý, tạo đơn</MudButton> }
+        }
+        @if (Q.OrderId is { } o) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/orders/{o}")">Mở đơn @_d.OrderCode</MudButton> }
+    </Actions>
+</PageTitle2>
+@if (Q.RejectReason is not null) { <MudAlert Severity="Severity.Warning" Class="mb-3">Lý do từ chối: @Q.RejectReason</MudAlert> }
+<MudPaper Outlined="true" Class="pa-4">
+    <dl class="info"><dt>Dịch vụ</dt><dd>@SalesText.Mode(Q.Mode) · @SalesText.Direction(Q.Direction) @Q.Incoterm</dd><dt>Tuyến</dt><dd>@_d.OriginName → @_d.DestinationName</dd><dt>Hàng hoá</dt><dd>@Q.CargoDescription · @Q.GrossKg.ToString("N1") kg · @Q.Cbm.ToString("0.###") m³ @(Q.Containers > 0 ? $"· {Q.Containers} × {Q.ContainerType}" : "")</dd>
+        <dt>Tính cước</dt><dd>@Q.ChargeableQty.ToString("#,0.###") @Chargeable.Unit(Q.Mode)</dd><dt>Vận chuyển</dt><dd>@(Q.TransitDays is { } t ? $"{t} ngày" : "—")</dd><dt>Hiệu lực đến</dt><dd>@Fmt.D(Q.ValidUntil)</dd></dl>
+    <MudSimpleTable Dense="true" Class="mt-4"><thead><tr><th>Diễn giải</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Tỷ giá</th><th class="num">Thành tiền (đ)</th><th class="num">VAT</th></tr></thead><tbody>
+    @foreach (var l in Q.Lines) { <tr><td>@l.Description</td><td class="num nowrap">@l.Quantity.ToString("#,0.###") @l.Unit</td><td class="num nowrap">@l.UnitPrice.ToString("#,0.##") @l.Currency</td><td class="num">@(l.Currency == "VND" ? "" : l.ExchangeRate.ToString("N0"))</td><td class="num">@l.AmountVnd.ToString("N0")</td><td class="num">@l.VatVnd.ToString("N0") <small class="muted">(@l.VatRate.ToString("0.#")%)</small></td></tr> }
+    <tr><td colspan="4"><b>Tổng gồm VAT</b></td><td class="num" colspan="2"><b>@Fmt.Money(Q.TotalVnd)</b></td></tr></tbody></MudSimpleTable>
+    @if (Q.Terms is not null) { <p class="prewrap muted mt-3">@Q.Terms</p> }
+</MudPaper>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private QuoteDetail? _d; private CompanyProfile? _c; private Quotation Q => _d!.Quote;
+    protected override async Task OnParametersSetAsync() { _c = await Company.GetAsync(); await Reload(); }
+    private async Task Reload() { _d = await Load(() => Svc.GetAsync(Id)); if (_d is null) Nav.NavigateTo("/quotes"); }
+    private async Task Send() { if (await Run(() => Svc.SendAsync(Id), "Đã gửi báo giá tới app của khách")) await Reload(); }
+    private async Task Reject() { var r = await Prompt("Khách từ chối báo giá", "Lý do", false); if (r is not null && await Run(() => Svc.RejectAsync(Id, r))) await Reload(); }
+    private async Task Accept() { Guid o = default; if (await Confirm($"Tạo đơn hàng từ báo giá {Q.Code}?", "Tạo đơn") && await Run(async () => o = await Svc.AcceptAsync(Id), "Đã tạo đơn hàng")) Nav.NavigateTo($"/orders/{o}"); }
+}

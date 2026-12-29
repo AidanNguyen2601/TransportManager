@@ -1,0 +1,35 @@
+@page "/finance/statements/{Id:guid}"
+@inherits AppPage
+@inject StatementService Svc
+@inject CompanyService Company
+@inject IJSRuntime Js
+@if (Denied) { <AccessDenied /> return; }
+@if (_d is null) { <MudProgressLinear Indeterminate /> return; }
+<PageTitle2 Title="@($"Bảng kê {S.Code}")" Crumb="@_c?.Name" Subtitle="@($"{(S.Kind == StatementKind.Receivable ? "Phải thu" : "Phải trả")} · {_d.PartnerName}")"><Actions><StatusChip Value="L.Of(S.Status)" />
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Print" OnClick='() => Js.InvokeVoidAsync("print")'>In</MudButton>
+    @if (_manage)
+    {
+        @if (S.Status == StatementStatus.Draft) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Issue">@(S.Kind == StatementKind.Receivable ? "Phát hành, gửi khách" : "Xác nhận phải trả")</MudButton> }
+        @if (S.Paid == 0 && S.Status is StatementStatus.Draft or StatementStatus.Issued) { <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Cancel">Huỷ</MudButton> }
+        @if (S.IsOpen) { <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="() => { _amount = S.Remaining; _open = true; }">Ghi thanh toán</MudButton> }
+    }</Actions></PageTitle2>
+<div class="stat-row"><div class="stat stat-info"><b>@Fmt.Money(S.Total)</b><span>Tổng gồm VAT @Fmt.Money(S.Vat)</span></div><div class="stat stat-success"><b>@Fmt.Money(S.Paid)</b><span>Đã thanh toán</span></div><div class="stat @(_d.Overdue ? "stat-error" : "stat-warning")"><b>@Fmt.Money(S.Remaining)</b><span>Còn lại, hạn @Fmt.D(S.DueDate) @(_d.Overdue ? "(quá hạn)" : "")</span></div></div>
+<MudGrid Spacing="3"><MudItem xs="12" md="@(_qr is null ? 12 : 9)"><MudPaper Outlined="true" Class="pa-4">
+    <dl class="info"><dt>@(S.Kind == StatementKind.Receivable ? "Khách hàng" : "Nhà cung cấp")</dt><dd>@_d.PartnerName</dd><dt>Mã số thuế</dt><dd>@_d.TaxCode</dd><dt>Ngày bảng kê</dt><dd>@Fmt.D(S.Date)</dd>@if (S.ExternalInvoiceNo is not null) { <dt>Số hoá đơn</dt><dd>@S.ExternalInvoiceNo</dd> }@if (S.Note is not null) { <dt>Ghi chú</dt><dd>@S.Note</dd> }</dl>
+    <MudSimpleTable Dense="true" Class="mt-3"><thead><tr><th>Ngày</th><th>Đơn / chuyến</th><th>Diễn giải</th><th class="num">SL × đơn giá</th><th class="num">Trước VAT (đ)</th><th class="num">VAT (đ)</th></tr></thead><tbody>@foreach (var l in _d.Lines) { <tr><td class="nowrap">@Fmt.D(l.Date)</td><td class="nowrap">@l.OrderCode</td><td>@l.Description</td><td class="num nowrap">@l.Quantity.ToString("#,0.###") × @l.UnitPrice.ToString("#,0.##") @l.Currency @(l.Currency != "VND" ? $"(tỷ giá {l.ExchangeRate:N0})" : "")</td><td class="num">@l.AmountVnd.ToString("N0")</td><td class="num">@l.VatVnd.ToString("N0")</td></tr> }
+        <tr><td colspan="4"><b>Cộng</b></td><td class="num"><b>@S.Amount.ToString("N0")</b></td><td class="num"><b>@S.Vat.ToString("N0")</b></td></tr></tbody></MudSimpleTable>
+    @if (_d.Payments.Count > 0) { <MudText Typo="Typo.subtitle1" Class="mt-4"><b>Thanh toán</b></MudText> @foreach (var p in _d.Payments) { <div class="stop"><div class="flex-grow-1"><b>@Fmt.Money(p.Amount)</b> · @StatementService.MethodName(p.Method) · @Fmt.D(p.PaidOn)<br /><small class="muted">@p.Reference @(p.ReportedByCustomer ? "· khách báo từ app" : "") @p.RejectReason</small></div><StatusChip Value="L.Of(p.Status)" />@if (_manage && p.Status == PaymentStatus.Pending) { <MudButton Size="Size.Small" Color="Color.Success" Disabled="Busy" OnClick="() => Decide(p, true)">Đã nhận tiền</MudButton><MudButton Size="Size.Small" Color="Color.Error" OnClick="() => Decide(p, false)">Từ chối</MudButton> }</div> } }
+</MudPaper></MudItem>
+@if (_qr is not null) { <MudItem xs="12" md="3"><MudPaper Outlined="true" Class="pa-4 text-center"><b>Quét mã để thanh toán</b><img src="@MobileApi.QrDataUri(_qr.Payload)" alt="Mã VietQR" style="width:100%;max-width:220px" /><div>@_qr.BankName · @_qr.AccountNo</div><div class="muted">@_qr.AccountName</div><div>Nội dung: <b>@_qr.Content</b></div></MudPaper></MudItem> }</MudGrid>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }"><TitleContent>Ghi thanh toán</TitleContent><DialogContent><MudStack Spacing="2"><MudNumericField @bind-Value="_amount" Label="Số tiền (đ)" Format="N0" HideSpinButtons="true" Variant="Variant.Outlined" /><MudSelect @bind-Value="_method" Label="Hình thức" Variant="Variant.Outlined">@foreach (var m in Enum.GetValues<PaymentMethod>()) { <MudSelectItem Value="m">@StatementService.MethodName(m)</MudSelectItem> }</MudSelect><DateField @bind-Value="_on" Label="Ngày" Clearable="false" /><MudTextField @bind-Value="_ref" Label="Số chứng từ / nội dung" Variant="Variant.Outlined" /></MudStack></DialogContent><DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Pay">Lưu</MudButton></DialogActions></MudDialog>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private StatementDetail? _d; private Statement S => _d!.S; private CompanyProfile? _c; private PaymentQr? _qr; private bool _open; private decimal _amount; private PaymentMethod _method; private DateOnly? _on = Fmt.Today; private string? _ref;
+    private bool _manage => Can(Permissions.FinanceManage);
+    protected override async Task OnParametersSetAsync() { if (!Can(Permissions.FinanceView)) { Denied = true; return; } _c = await Company.GetAsync(); await Reload(); }
+    private async Task Reload() { _d = await Load(() => Svc.GetAsync(Id)); if (_d is null) { Nav.NavigateTo("/finance/receivable"); return; } _qr = await Load(() => Svc.QrAsync(Id)); }
+    private async Task Issue() { var no = await Prompt("Phát hành bảng kê", "Số hoá đơn điện tử (nếu có)", false); if (no is not null && await Run(() => Svc.IssueAsync(Id, no), "Đã phát hành")) await Reload(); }
+    private async Task Cancel() { if (await Confirm($"Huỷ bảng kê {S.Code}? Các khoản sẽ trở về danh sách chưa lên bảng kê.", "Huỷ bảng kê") && await Run(() => Svc.CancelAsync(Id), "Đã huỷ")) await Reload(); }
+    private async Task Pay() { if (await Run(() => Svc.RecordPaymentAsync(Id, _amount, _method, _on ?? Fmt.Today, _ref), "Đã ghi thanh toán")) { _open = false; await Reload(); } }
+    private async Task Decide(PaymentRow p, bool ok) { string? r = null; if (!ok) { r = await Prompt("Từ chối thanh toán", "Lý do gửi khách"); if (r is null) return; } if (await Run(() => Svc.DecidePaymentAsync(p.Id, ok, r), ok ? "Đã xác nhận" : "Đã từ chối")) await Reload(); }
+}

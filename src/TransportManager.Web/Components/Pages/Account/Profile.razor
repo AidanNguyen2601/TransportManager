@@ -1,0 +1,50 @@
+@page "/profile"
+@inherits AppPage
+@inject AuthService Auth
+<PageTitle2 Title="Hồ sơ cá nhân" />
+@if (ChangePassword == 1)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3">Bạn cần đổi mật khẩu trước khi sử dụng hệ thống.</MudAlert>
+}
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Outlined="true">
+            @if (_me is not null)
+            {
+                <MudText Typo="Typo.h6">@_me.FullName</MudText>
+                <MudText Class="muted">@_me.UserName · @_me.Email</MudText>
+                <MudText Class="mt-2">@_me.PositionName — @_me.DepartmentName</MudText>
+                <MudText Typo="Typo.subtitle2" Class="mt-4">Quyền của bạn</MudText>
+                <div class="chips">
+                    @foreach (var p in Permissions.All.Where(p => _me.Permissions.Contains(p.Code)))
+                    {
+                        <MudChip T="string" Size="Size.Small">@p.Group: @p.Name</MudChip>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-2">Đổi mật khẩu</MudText>
+            <MudTextField @bind-Value="_current" Label="Mật khẩu hiện tại" InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-2" />
+            <MudTextField @bind-Value="_new" Label="Mật khẩu mới" InputType="InputType.Password" Variant="Variant.Outlined" HelperText="Tối thiểu 8 ký tự, có chữ và số" Class="mb-2" />
+            <MudTextField @bind-Value="_confirm" Label="Nhập lại mật khẩu mới" InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-3" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Save">Đổi mật khẩu</MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+@code {
+    [SupplyParameterFromQuery] public int? ChangePassword { get; set; }
+    private SessionUser? _me;
+    private string? _current, _new, _confirm;
+
+    protected override async Task OnInitializedAsync() => _me = await Auth.GetSessionAsync(Me.RequireUserId());
+
+    private async Task Save()
+    {
+        if (_new != _confirm) { Snackbar.Add("Mật khẩu nhập lại không khớp.", Severity.Warning); return; }
+        if (await Run(() => Auth.ChangePasswordAsync(Me.RequireUserId(), _current ?? "", _new ?? ""), "Đã đổi mật khẩu. Vui lòng đăng nhập lại."))
+            Nav.NavigateTo("/account/logout", forceLoad: true);
+    }
+}

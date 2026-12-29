@@ -1,0 +1,29 @@
+@inject UserAdminService Users
+<MudAutocomplete T="UserOption" Label="@Label" Value="_selected" ValueChanged="OnChanged" SearchFunc="Search" ToStringFunc="@(u => u?.ToString())"
+                 Clearable="true" ResetValueOnEmptyText="true" Variant="Variant.Outlined" Dense="true" Required="Required" HelperText="@HelperText"
+                 MaxItems="50" />
+@code {
+    [Parameter] public string Label { get; set; } = "Người dùng";
+    [Parameter] public Guid? Value { get; set; }
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    private List<UserOption> _all = [];
+    private UserOption? _selected;
+
+    protected override async Task OnInitializedAsync() => _all = await Users.OptionsAsync();
+    protected override void OnParametersSet() => _selected = _all.FirstOrDefault(u => u.Id == Value);
+
+    private Task<IEnumerable<UserOption>> Search(string? text, CancellationToken ct)
+    {
+        var t = TextUtil.Normalize(text);
+        return Task.FromResult(string.IsNullOrEmpty(t) ? _all.AsEnumerable() : _all.Where(u => TextUtil.Normalize(u.ToString()).Contains(t)));
+    }
+
+    private async Task OnChanged(UserOption? u)
+    {
+        _selected = u;
+        Value = u?.Id;
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

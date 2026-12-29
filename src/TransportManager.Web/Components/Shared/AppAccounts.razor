@@ -1,0 +1,22 @@
+@inherits AppPage
+@inject AppAccountService Svc
+@if (_list.Count == 0) { <MudText Class="muted mb-2">Chưa có tài khoản app.</MudText> }
+@foreach (var a in _list)
+{
+    <div class="stop"><div class="flex-grow-1"><b>@a.FullName</b> · @a.UserName @if (!a.IsActive) { <StatusChip Text="Đã khoá" Color="Color.Error" /> }<br /><small class="muted">Đăng nhập gần nhất: @(a.LastLoginAt is null ? "chưa" : Fmt.DT(a.LastLoginAt))</small></div>
+        <MudButton Size="Size.Small" OnClick="() => Issue(a.FullName, a.UserName, a.Email)">Cấp lại mật khẩu</MudButton><MudButton Size="Size.Small" Color="@(a.IsActive ? Color.Error : Color.Success)" OnClick="() => Toggle(a)">@(a.IsActive ? "Khoá" : "Mở khoá")</MudButton></div>
+}
+@if (_issued is not null) { <MudAlert Severity="Severity.Success" Class="my-3">Tên đăng nhập <b>@_issued.Value.UserName</b>, mật khẩu tạm <b>@_issued.Value.Password</b>. Mật khẩu chỉ hiện một lần, người dùng phải đổi khi đăng nhập.</MudAlert> }
+<MudGrid Spacing="2" Class="mt-2"><MudItem xs="6"><MudTextField @bind-Value="_name" Label="Họ tên" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_phone" Label="Số điện thoại (tên đăng nhập)" Variant="Variant.Outlined" /></MudItem></MudGrid>
+<MudButton Class="mt-2" Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="() => Issue(_name, _phone, null)">Cấp tài khoản</MudButton>
+@code {
+    [Parameter] public UserKind Kind { get; set; }
+    [Parameter] public Guid OwnerId { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Phone { get; set; }
+    private List<AppAccount> _list = []; private string? _name, _phone; private (string UserName, string Password)? _issued;
+    protected override async Task OnInitializedAsync() { await Reload(); if (_list.Count == 0) { _name = Name; _phone = Phone; } }
+    private async Task Reload() => _list = await Load(() => Svc.ListAsync(Kind, OwnerId)) ?? [];
+    private async Task Issue(string? name, string? phone, string? email) { if (await Run(async () => _issued = await Svc.IssueAsync(Kind, OwnerId, name ?? "", phone ?? "", email))) { _name = _phone = null; await Reload(); } }
+    private async Task Toggle(AppAccount a) { if (await Run(() => Svc.SetActiveAsync(a.Id, !a.IsActive), a.IsActive ? "Đã khoá" : "Đã mở khoá")) await Reload(); }
+}

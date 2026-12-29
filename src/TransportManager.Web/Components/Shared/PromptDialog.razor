@@ -1,0 +1,17 @@
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_value" Label="@Label" Lines="3" Variant="Variant.Outlined" AutoFocus="true" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Required && string.IsNullOrWhiteSpace(_value))"
+                   OnClick="() => MudDialog.Close(DialogResult.Ok(_value ?? string.Empty))">Xác nhận</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public bool Required { get; set; } = true;
+    private string? _value;
+}

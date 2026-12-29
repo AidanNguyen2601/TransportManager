@@ -1,0 +1,23 @@
+@page "/track"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout LoginLayout
+@inject OrderService Orders
+<PageTitle>Tra cứu đơn hàng</PageTitle>
+<div class="track-page">
+    <div class="brand-big dark"><span class="brand-mark">V</span> Tra cứu đơn hàng</div>
+    <form method="get" action="/track" class="track-form"><input name="code" value="@Code" placeholder="Nhập mã tra cứu 12 ký tự, VD VCABCD234567" aria-label="Mã tra cứu" maxlength="14" /><button type="submit">Tra cứu</button></form>
+    @if (_t is not null)
+    {
+        <div class="track-card"><div class="track-head"><div><small>Đơn hàng</small><b>@_t.Code</b></div><div><small>Trạng thái</small><b>@_t.Status</b></div><div><small>Phương thức</small><b>@_t.Mode</b></div></div>
+            <p>@_t.From → @_t.To</p><p class="muted">@(_t.DeliveredAt is { } d ? $"Đã giao {Fmt.DT(d)}" : _t.DeliveryDue is { } e ? $"Dự kiến giao {Fmt.DT(e)}" : "")</p>
+            <div class="timeline">@foreach (var m in _t.Milestones) { <div class="tl"><b>@m.Name</b><br /><small class="muted">@Fmt.DT(m.At) @(m.Place is null ? "" : "· " + m.Place)</small></div> }</div></div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Code)) { <div class="login-error">Không tìm thấy mã tra cứu này. Kiểm tra lại mã trên phiếu gửi hàng.</div> }
+    <p class="login-hint"><a href="/login">Đăng nhập dành cho nhân viên</a></p>
+</div>
+@code {
+    [SupplyParameterFromQuery] public string? Code { get; set; }
+    private TrackingView? _t;
+    protected override async Task OnInitializedAsync() => _t = await Orders.TrackAsync(Code);
+}

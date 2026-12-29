@@ -1,0 +1,38 @@
+@* Phần xe, tài xế, giờ chạy của chuyến — dùng ở bảng điều phối và khi sửa chuyến *@
+@inherits AppPage
+@inject FleetService Fleet
+<MudStack Spacing="3">
+    <MudToggleGroup T="bool" Value="_hired" ValueChanged="SetHired" Color="Color.Primary" Size="Size.Small"><MudToggleItem Value="false">Xe nhà</MudToggleItem><MudToggleItem Value="true">Thuê xe ngoài</MudToggleItem></MudToggleGroup>
+    <DtField Value="Model.PlannedStart" ValueChanged="v => SetTime(v, null)" Label="Khởi hành" />
+    <DtField Value="Model.PlannedEnd" ValueChanged="v => SetTime(null, v)" Label="Kết thúc dự kiến" />
+    @if (!_hired)
+    {
+        <MudSelect T="Guid?" Value="Model.VehicleId" ValueChanged="SetVehicle" Label="Xe" Clearable="true" Variant="Variant.Outlined">
+            @foreach (var v in _vehicles) { <MudSelectItem T="Guid?" Value="v.Id" Disabled="v.Busy">@v.Plate · @v.Type @(v.Busy ? "(bận)" : GrossKg > v.PayloadKg ? "(quá tải)" : "")</MudSelectItem> }</MudSelect>
+        @if (_vehicles.FirstOrDefault(v => v.Id == Model.VehicleId) is { } cur)
+        {
+            <div><div class="d-flex justify-space-between"><small>Tải @GrossKg.ToString("N0") / @cur.PayloadKg.ToString("N0") kg</small><small>@Cbm.ToString("0.#") / @cur.VolumeCbm.ToString("0.#") m³</small></div>
+                <div class="load @(GrossKg > cur.PayloadKg ? "over" : "")"><i style="width:@(Math.Min(100, cur.PayloadKg == 0 ? 0 : (int)(GrossKg * 100 / cur.PayloadKg)))%"></i></div>
+                @if (cur.VolumeCbm > 0 && Cbm > cur.VolumeCbm) { <small class="text-warning">Thể tích hàng vượt thùng xe.</small> }</div>
+        }
+        <MudSelect T="Guid?" @bind-Value="Model.DriverId" Label="Tài xế" Clearable="true" Variant="Variant.Outlined">@foreach (var d in _drivers) { <MudSelectItem T="Guid?" Value="d.Id" Disabled="d.Busy">@d.FullName @(d.Busy ? "(bận)" : "")</MudSelectItem> }</MudSelect>
+    }
+    else
+    {
+        <PartnerSelect Label="Nhà xe" Customers="false" Kinds="@([CarrierKind.Trucking])" @bind-Value="Model.CarrierId" />
+        <MudNumericField @bind-Value="Model.HireCost" Label="Cước thuê, chưa VAT (đ)" Format="N0" Min="0" HideSpinButtons="true" Variant="Variant.Outlined" />
+        <div class="d-flex" style="gap:8px"><MudTextField @bind-Value="Model.ExternalPlate" Label="Biển số" Variant="Variant.Outlined" /><MudTextField @bind-Value="Model.ExternalDriver" Label="Tài xế" Variant="Variant.Outlined" /><MudTextField @bind-Value="Model.ExternalPhone" Label="Điện thoại" Variant="Variant.Outlined" /></div>
+    }
+    <MudTextField @bind-Value="Model.Note" Label="Ghi chú cho tài xế" Variant="Variant.Outlined" Lines="2" />
+</MudStack>
+@code {
+    [Parameter, EditorRequired] public TripEdit Model { get; set; } = default!;
+    [Parameter] public decimal GrossKg { get; set; }
+    [Parameter] public decimal Cbm { get; set; }
+    private bool _hired; private List<VehicleOption> _vehicles = []; private List<DriverOption> _drivers = []; private TripEdit? _last;
+    protected override async Task OnParametersSetAsync() { if (ReferenceEquals(_last, Model)) return; _last = Model; _hired = Model.CarrierId is not null; await LoadOptions(); }
+    private async Task LoadOptions() { if (Model.PlannedEnd <= Model.PlannedStart) return; (_vehicles, _drivers) = await Fleet.OptionsAsync(Model.PlannedStart, Model.PlannedEnd, Model.Id); }
+    private void SetHired(bool v) { _hired = v; if (v) { Model.VehicleId = null; Model.DriverId = null; } else { Model.CarrierId = null; Model.HireCost = 0; } }
+    private async Task SetTime(DateTime? a, DateTime? b) { if (a is { } x) { var len = Model.PlannedEnd - Model.PlannedStart; Model.PlannedStart = x; if (Model.PlannedEnd <= x) Model.PlannedEnd = x + (len > TimeSpan.Zero ? len : TimeSpan.FromHours(8)); } if (b is { } y) Model.PlannedEnd = y; await LoadOptions(); }
+    private void SetVehicle(Guid? id) { Model.VehicleId = id; if (id is not null && Model.DriverId is null) Model.DriverId = _drivers.FirstOrDefault(d => d.DefaultVehicleId == id && !d.Busy)?.Id; }
+}

@@ -1,0 +1,129 @@
+@page "/orders/{Id:guid}"
+@inherits AppPage
+@inject OrderService Svc
+@inject TripService Trips
+@inject ShipmentService Shipments
+@if (_d is null) { <MudProgressLinear Indeterminate /> return; }
+<PageTitle2 Title="@O.Code" Crumb="Đơn hàng" Subtitle="@($"{_d.CustomerName} · {SalesText.Mode(O.Mode)} · {SalesText.Direction(O.Direction)}")">
+    <Actions>
+        <StatusChip Value="L.Of(O.Status)" />
+        @if (_d.Late) { <StatusChip Text="Trễ hẹn" Color="Color.Error" /> }
+        @if (Can(Permissions.OrderManage))
+        {
+            @if (O.Status == OrderStatus.Requested) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Confirm2">Xác nhận đơn</MudButton> }
+            @if (O.Status < OrderStatus.InTransit) { <MudButton Variant="Variant.Outlined" Href="@($"/orders/{O.Id}/edit")">Sửa</MudButton> }
+            @if (O.Status < OrderStatus.Planned) { <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Cancel">Huỷ đơn</MudButton> }
+        }
+        @if (O.Status == OrderStatus.Delivered && (Can(Permissions.OrderManage) || Can(Permissions.FinanceManage))) { <MudButton Variant="Variant.Filled" Color="Color.Success" Disabled="Busy" OnClick="Complete">Hoàn tất</MudButton> }
+    </Actions>
+</PageTitle2>
+@if (O.Status == OrderStatus.Cancelled) { <MudAlert Severity="Severity.Warning" Class="mb-3">Đơn đã huỷ: @O.CancelReason</MudAlert> }
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="8">
+        <MudPaper Outlined="true" Class="pa-4 mb-3">
+            <div class="route"><div><small class="muted">Lấy hàng</small><b>@(_d.OriginName ?? O.PickupAddress)</b><span>@O.PickupAddress</span><span class="muted">@O.PickupContact @O.PickupPhone</span><span class="muted">@Fmt.DT(O.PickupAt)</span></div>
+                <MudIcon Icon="@L.ModeIcon(O.Mode)" Size="Size.Large" Color="Color.Primary" />
+                <div><small class="muted">Giao hàng</small><b>@(_d.DestinationName ?? O.DeliveryAddress)</b><span>@O.DeliveryAddress</span><span class="muted">@O.ConsigneeName @O.ConsigneePhone</span><span class="@(_d.Late ? "text-error" : "muted")">Hẹn @Fmt.DT(O.DeliveryDue)</span></div></div>
+        </MudPaper>
+        <MudTabs Elevation="0" Outlined="true" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-3">
+            <MudTabPanel Text="Hàng hoá">
+                <dl class="info"><dt>Tên hàng</dt><dd>@O.CargoDescription @if (O.HsCode is not null) { <span class="muted">HS @O.HsCode</span> }</dd>
+                    <dt>Số lượng</dt><dd>@O.Packages kiện · @O.GrossKg.ToString("N1") kg · @O.Cbm.ToString("0.###") m³ @if (O.Containers > 0) { <text>· @O.Containers × @O.ContainerType</text> }</dd>
+                    <dt>Tính cước</dt><dd><b>@O.ChargeableQty.ToString("#,0.###") @Chargeable.Unit(O.Mode)</b></dd>
+                    @if (O.Incoterm is not null) { <dt>Incoterm</dt><dd>@O.Incoterm</dd> }
+                    @if (O.CargoValue > 0) { <dt>Giá trị hàng</dt><dd>@Fmt.Money(O.CargoValue)</dd> }
+                    @if (O.IsDangerous) { <dt>Hàng nguy hiểm</dt><dd class="text-error">UN @O.UnNumber</dd> }
+                    @if (O.Temperature is not null) { <dt>Nhiệt độ</dt><dd>@O.Temperature</dd> }
+                    @if (O.CustomerRef is not null) { <dt>PO của khách</dt><dd>@O.CustomerRef</dd> }
+                    @if (_d.QuotationCode is not null) { <dt>Báo giá</dt><dd><MudLink Href="@($"/quotes/{O.QuotationId}")">@_d.QuotationCode</MudLink></dd> }
+                    <dt>Kinh doanh</dt><dd>@_d.SalesName</dd><dt>Ghi chú</dt><dd class="prewrap">@O.Note</dd></dl>
+                @if (O.Lines.Count > 0)
+                {
+                    <MudSimpleTable Dense="true" Class="mt-3"><thead><tr><th>Kiện hàng</th><th class="num">Số kiện</th><th class="num">D × R × C (cm)</th><th class="num">kg</th><th class="num">m³</th></tr></thead><tbody>
+                    @foreach (var l in O.Lines) { <tr><td>@l.Description</td><td class="num">@l.Packages</td><td class="num">@l.LengthCm.ToString("0.#") × @l.WidthCm.ToString("0.#") × @l.HeightCm.ToString("0.#")</td><td class="num">@l.GrossKg.ToString("N1")</td><td class="num">@l.Cbm.ToString("0.###")</td></tr> }
+                    </tbody></MudSimpleTable>
+                }
+            </MudTabPanel>
+            <MudTabPanel Text="@($"Chặng xe ({_stops.Count})")">
+                @if (_stops.Count == 0) { <Empty Text="Đơn chưa được xếp chuyến xe." /> }
+                @foreach (var s in _stops)
+                {
+                    <div class="stop"><div class="flex-grow-1"><b>@(s.Kind == StopKind.Pickup ? "Lấy" : "Giao")</b> · @s.Place<br />
+                        <small class="muted">Chuyến @if (Can(Permissions.DispatchView)) { <MudLink Href="@($"/trips/{s.TripId}")" Typo="Typo.caption">@s.TripCode</MudLink> } else { @s.TripCode } · @s.Plate · @s.DriverName @s.DriverPhone @if (s.PositionAt is not null) { <text>· <a href="@Map(s.TripLat, s.TripLng)" target="_blank">vị trí @Fmt.Ago(s.PositionAt.Value)</a></text> }</small>
+                        @if (s.ReceiverName is not null) { <div>Người nhận: <b>@s.ReceiverName</b></div> } @if (s.FailReason is not null) { <div class="text-error">@s.FailReason</div> }</div>
+                        <div class="text-right"><StatusChip Value="L.Of(s.Status)" /><br /><small class="muted">@Fmt.T2(s.DoneAt ?? s.ArrivedAt)</small></div></div>
+                    @if (s.Status is StopStatus.Done or StopStatus.Failed && s.Kind == StopKind.Delivery) { <AttachmentsPanel OwnerType="@EntityTypes.TripStop" OwnerId="s.StopId" Title="Ảnh và chữ ký giao hàng" CanEdit="false" /> }
+                }
+            </MudTabPanel>
+            @if (_ship is not null)
+            {
+                <MudTabPanel Text="Lô quốc tế">
+                    <dl class="info"><dt>Số lô</dt><dd>@_ship.Code</dd><dt>Vận đơn chủ</dt><dd>@_ship.MasterNo</dd><dt>Vận đơn thứ cấp</dt><dd>@_ship.HouseNo</dd><dt>Tàu / chuyến bay</dt><dd>@_ship.VesselFlight @_ship.Voyage</dd><dt>Tuyến</dt><dd>@_ship.From → @_ship.To</dd>
+                        <dt>Khởi hành</dt><dd>@Fmt.DT(_ship.Atd ?? _ship.Etd) @(_ship.Atd is null ? "(dự kiến)" : "")</dd><dt>Đến</dt><dd>@Fmt.DT(_ship.Ata ?? _ship.Eta) @(_ship.Ata is null ? "(dự kiến)" : "")</dd>@if (_ship.Containers.Count > 0) { <dt>Container</dt><dd>@string.Join(", ", _ship.Containers)</dd> }</dl>
+                </MudTabPanel>
+            }
+            @if (Can(Permissions.FinanceView) || Can(Permissions.SalesManage) || Can(Permissions.ForwardingManage))
+            {
+                <MudTabPanel Text="Doanh thu & chi phí"><ChargesPanel OrderId="O.Id" Order="O" /></MudTabPanel>
+            }
+            <MudTabPanel Text="File"><AttachmentsPanel OwnerType="@EntityTypes.Order" OwnerId="O.Id" Title="File khách xem được" />@if (Can(Permissions.OrderManage)) { <div class="mt-3"></div><AttachmentsPanel OwnerType="@EntityTypes.Order" OwnerId="O.Id" Title="Tải file nội bộ (khách không thấy)" Category="@AttachmentService.InternalCategory" /> }</MudTabPanel>
+        </MudTabs>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Outlined="true" Class="pa-4 mb-3">
+            <div class="d-flex align-center mb-2"><MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>Hành trình</b></MudText>
+                @if (_canMilestone && O.Status is OrderStatus.Confirmed or OrderStatus.Planned or OrderStatus.InTransit or OrderStatus.Delivered) { <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => { _ms = new() { Code = MilestoneCode.PickedUp }; _msAt = DateTime.UtcNow; _open = true; }">Ghi mốc</MudButton> }</div>
+            <div class="timeline">
+                @foreach (var m in _d.Milestones)
+                {
+                    <div class="@($"tl {(m.Code == MilestoneCode.Exception ? "tl-err" : "")}")"><b>@m.Name</b> @if (!m.IsPublic) { <MudTooltip Text="Khách không thấy"><MudIcon Icon="@Icons.Material.Outlined.VisibilityOff" Size="Size.Small" /></MudTooltip> }<br /><small class="muted">@Fmt.DT(m.At) @(m.Place is null ? "" : "· " + m.Place)</small>@if (m.Note is not null) { <div>@m.Note</div> }</div>
+                }
+            </div>
+        </MudPaper>
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.subtitle1"><b>Tra cứu công khai</b></MudText>
+            <MudText Typo="Typo.body2" Class="muted">Gửi mã này cho người nhận hàng, tra cứu không cần đăng nhập.</MudText>
+            <div class="track-code">@O.TrackingCode</div>
+            <MudLink Href="@($"/track?code={O.TrackingCode}")" Target="_blank">Mở trang tra cứu</MudLink>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }">
+    <TitleContent>Ghi mốc vận chuyển</TitleContent>
+    <DialogContent><MudStack Spacing="2">
+        <MudSelect @bind-Value="_ms.Code" Label="Mốc" Variant="Variant.Outlined">@foreach (var c in _codes) { <MudSelectItem Value="c">@SalesText.Milestone(c)</MudSelectItem> }</MudSelect>
+        <DtField @bind-Value="_msAt" Label="Thời điểm" /><MudTextField @bind-Value="_ms.Place" Label="Địa điểm" Variant="Variant.Outlined" /><MudTextField @bind-Value="_ms.Note" Label="Nội dung" Lines="2" Variant="Variant.Outlined" /><MudSwitch @bind-Value="_ms.IsPublic" Label="Khách hàng thấy được" Color="Color.Primary" />
+    </MudStack></DialogContent>
+    <DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="SaveMilestone">Lưu</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private OrderDetail? _d;
+    private TransportOrder O => _d!.Order;
+    private List<OrderStopView> _stops = [];
+    private CustomerShipment? _ship;
+    private bool _open;
+    private OrderMilestone _ms = new();
+    private DateTime? _msAt;
+    private static readonly MilestoneCode[] _codes = [MilestoneCode.PickedUp, MilestoneCode.AtWarehouse, MilestoneCode.Departed, MilestoneCode.Transshipment, MilestoneCode.Arrived, MilestoneCode.OutForDelivery, MilestoneCode.Delivered, MilestoneCode.Exception, MilestoneCode.Note];
+    private bool _canMilestone => Can(Permissions.OrderManage) || Can(Permissions.ForwardingManage) || Can(Permissions.DispatchManage);
+    private static string Map(double? lat, double? lng) => FormattableString.Invariant($"https://www.google.com/maps?q={lat},{lng}");
+    protected override Task OnParametersSetAsync() => Reload();
+    private async Task Reload()
+    {
+        _d = await Load(() => Svc.GetAsync(Id));
+        if (_d is null) { Nav.NavigateTo("/orders"); return; }
+        _stops = await Load(() => Trips.ForOrderAsync(Id)) ?? [];
+        if (SalesText.IsInternational(O.Mode)) _ship = await Load(() => Shipments.ForOrderAsync(Id));
+    }
+    private async Task Confirm2()
+    {
+        try { await Svc.ConfirmAsync(Id); Snackbar.Add("Đã xác nhận đơn", Severity.Success); }
+        catch (AppException ex) when (Can(Permissions.FinanceManage) && ex.Message.Contains("hạn mức")) { if (await Confirm(ex.Message + " Vẫn xác nhận đơn?", "Vẫn xác nhận")) await Run(() => Svc.ConfirmAsync(Id, true), "Đã xác nhận đơn"); }
+        catch (AppException ex) { Snackbar.Add(ex.Message, Severity.Warning); }
+        await Reload();
+    }
+    private async Task Cancel() { var r = await Prompt($"Huỷ đơn {O.Code}", "Lý do huỷ"); if (r is not null && await Run(() => Svc.CancelAsync(Id, r), "Đã huỷ đơn")) await Reload(); }
+    private async Task Complete() { if (await Run(() => Svc.CompleteAsync(Id), "Đơn đã hoàn tất")) await Reload(); }
+    private async Task SaveMilestone() { if (await Run(() => Svc.AddMilestoneAsync(Id, _ms.Code, _msAt ?? DateTime.UtcNow, _ms.Place, _ms.Note, _ms.IsPublic), "Đã ghi mốc")) { _open = false; await Reload(); } }
+}

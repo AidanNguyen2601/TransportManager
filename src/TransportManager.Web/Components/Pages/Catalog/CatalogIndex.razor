@@ -1,0 +1,15 @@
+@page "/catalog"
+@inherits AppPage
+<PageTitle2 Title="Thiết lập" Subtitle="Thông tin công ty, địa điểm và vùng giá, tỷ giá, danh mục dùng chung" />
+@if (!Can(Permissions.Setup))
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">Bạn đang xem ở chế độ chỉ đọc.</MudAlert>
+}
+<MudTabs Elevation="0" Outlined="true" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-3">
+    <MudTabPanel Text="Địa điểm" Icon="@Icons.Material.Outlined.Place"><LocationsTab /></MudTabPanel>
+    <MudTabPanel Text="Tỷ giá" Icon="@Icons.Material.Outlined.CurrencyExchange"><FxTab /></MudTabPanel>
+    <MudTabPanel Text="Danh mục" Icon="@Icons.Material.Outlined.Category"><ItemsTab /></MudTabPanel>
+    <MudTabPanel Text="Bộ phận" Icon="@Icons.Material.Outlined.AccountTree"><DepartmentsTab /></MudTabPanel>
+    <MudTabPanel Text="Chức vụ" Icon="@Icons.Material.Outlined.WorkOutline"><PositionsTab /></MudTabPanel>
+    <MudTabPanel Text="Công ty" Icon="@Icons.Material.Outlined.Business"><CompanyTab /></MudTabPanel>
+</MudTabs>

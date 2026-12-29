@@ -1,0 +1,126 @@
+@page "/admin/users"
+@inherits AppPage
+@inject UserAdminService Svc
+@inject RoleService Roles
+@inject CatalogService Catalog
+@using Position = TransportManager.Modules.Core.Domain.Position
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Nhân viên" Subtitle="Tài khoản nhân viên, bộ phận, vai trò. Tài khoản app của khách hàng cấp ở trang Khách hàng & đối tác, của tài xế ở trang Đội xe.">
+    <Actions><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="() => Edit(null)">Thêm nhân viên</MudButton></Actions>
+</PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    <div class="toolbar">
+        <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Tìm họ tên, tên đăng nhập, email, mã NV" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search" />
+        <MudSelect T="Guid?" Value="_dept" ValueChanged="d => { _dept = d; _page = 1; return Reload(); }" Label="Bộ phận" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">
+            @foreach (var d in _depts) { <MudSelectItem T="Guid?" Value="d.Id">@d.Name</MudSelectItem> }
+        </MudSelect>
+    </div>
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Bộ phận / chức vụ</th><th>Vai trò</th><th>Đăng nhập gần nhất</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var u in _data?.Items ?? [])
+        {
+            <tr class="@(u.IsActive ? "" : "muted")">
+                <td><b>@u.FullName</b> @if (!u.IsActive) { <StatusChip Text="Đã khoá" Color="Color.Error" /> }<br /><small class="muted">@u.Email @u.Phone</small></td>
+                <td>@u.UserName<br /><small class="muted">@u.EmployeeCode</small></td>
+                <td>@u.DepartmentName<br /><small class="muted">@u.PositionName</small></td>
+                <td>@foreach (var r in u.Roles) { <MudChip T="string" Size="Size.Small">@r</MudChip> }</td>
+                <td class="nowrap">@Fmt.DT(u.LastLoginAt)</td>
+                <td class="nowrap">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(u.Id)" />
+                    <MudTooltip Text="Đặt lại mật khẩu"><MudIconButton Icon="@Icons.Material.Outlined.LockReset" Size="Size.Small" OnClick="() => Reset(u)" /></MudTooltip>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </MudSimpleTable>
+    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+</MudPaper>
+
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }">
+    <TitleContent>@(_m.Id is null ? "Thêm người dùng" : "Sửa người dùng")</TitleContent>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.FullName" Label="Họ và tên" Variant="Variant.Outlined" Required="true" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.UserName" Label="Tên đăng nhập" Variant="Variant.Outlined" Required="true" HelperText="Chữ không dấu, số, dấu chấm" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.Email" Label="Email" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="3"><MudTextField @bind-Value="_m.Phone" Label="Điện thoại" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="3"><MudTextField @bind-Value="_m.EmployeeCode" Label="Mã nhân viên" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="6"><MudSelect T="Guid?" @bind-Value="_m.DepartmentId" Label="Bộ phận" Clearable="true" Variant="Variant.Outlined">
+                @foreach (var d in _depts) { <MudSelectItem T="Guid?" Value="d.Id">@(new string('—', d.Level)) @d.Name</MudSelectItem> }</MudSelect></MudItem>
+            <MudItem xs="12" sm="6"><MudSelect T="Guid?" @bind-Value="_m.PositionId" Label="Chức vụ" Clearable="true" Variant="Variant.Outlined">
+                @foreach (var p in _positions) { <MudSelectItem T="Guid?" Value="p.Id">@p.Name</MudSelectItem> }</MudSelect></MudItem>
+            @if (_m.Id is null)
+            {
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.Password" Label="Mật khẩu ban đầu" Variant="Variant.Outlined" HelperText="Người dùng phải đổi khi đăng nhập lần đầu" /></MudItem>
+            }
+            <MudItem xs="12"><MudText Typo="Typo.subtitle2">Vai trò</MudText>
+                <div class="checks">
+                    @foreach (var r in _roles)
+                    {
+                        <MudCheckBox T="bool" Value="_m.RoleIds.Contains(r.Id)" ValueChanged="v => ToggleRole(r.Id, v)" Label="@r.Name" Dense="true" Color="Color.Primary" />
+                    }
+                </div>
+            </MudItem>
+            <MudItem xs="12"><MudSwitch @bind-Value="_m.IsActive" Label="Đang hoạt động" Color="Color.Primary" /></MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _open = false">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private PagedResult<UserListItem>? _data;
+    private List<DepartmentNode> _depts = [];
+    private List<Position> _positions = [];
+    private List<RoleItem> _roles = [];
+    private string? _search;
+    private Guid? _dept;
+    private int _page = 1;
+    private UserEdit _m = new();
+    private bool _open;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.AdminUsers)) { Denied = true; return; }
+        _depts = await Catalog.DepartmentTreeAsync();
+        _positions = await Catalog.PositionsAsync();
+        _roles = await Roles.ListAsync();
+        await Reload();
+    }
+
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _dept, _page));
+
+    private async Task Edit(Guid? id)
+    {
+        _m = id is null ? new UserEdit { Password = "Matkhau@" + Random.Shared.Next(1000, 9999), RoleIds = [] }
+                        : await Load(() => Svc.GetAsync(id.Value)) ?? new();
+        _open = true;
+    }
+
+    private void ToggleRole(Guid id, bool on)
+    {
+        if (on && !_m.RoleIds.Contains(id)) _m.RoleIds.Add(id);
+        if (!on) _m.RoleIds.Remove(id);
+    }
+
+    private async Task Save()
+    {
+        var isNew = _m.Id is null;
+        if (await Run(() => Svc.SaveAsync(_m), "Đã lưu người dùng"))
+        {
+            _open = false;
+            if (isNew) await Dialogs.ShowMessageBoxAsync("Tài khoản đã tạo", $"Tên đăng nhập: {_m.UserName.Trim().ToLowerInvariant()} — mật khẩu ban đầu: {_m.Password}. Hãy gửi riêng cho người dùng.");
+            await Reload();
+        }
+    }
+
+    private async Task Reset(UserListItem u)
+    {
+        var pwd = await Prompt($"Đặt lại mật khẩu cho {u.FullName}", "Mật khẩu mới (≥ 8 ký tự, có chữ và số)");
+        if (pwd is not null) await Run(() => Svc.ResetPasswordAsync(u.Id, pwd), "Đã đặt lại mật khẩu. Người dùng phải đổi khi đăng nhập.");
+    }
+}

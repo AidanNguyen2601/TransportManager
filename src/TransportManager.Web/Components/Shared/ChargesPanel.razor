@@ -1,0 +1,85 @@
+@inherits AppPage
+@inject ChargeService Charges
+@inject CatalogService Catalog
+@inject RateService Rates
+<div class="toolbar">
+    @if (Order is not null && _canRevenue)
+    {
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null, ChargeSide.Revenue)">Doanh thu</MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.PriceCheck" OnClick="FromRates">Lấy theo bảng giá</MudButton>
+    }
+    @if (_canCost) { <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null, ChargeSide.Cost)">Chi phí</MudButton> }
+</div>
+@if (_items.Count == 0) { <Empty Text="Chưa ghi khoản nào." /> }
+else
+{
+    <MudSimpleTable Dense="true"><thead><tr><th>Loại</th><th>Diễn giải</th><th class="num">SL × đơn giá</th><th class="num">Trước VAT</th><th class="num">VAT</th><th>Bảng kê</th><th></th></tr></thead><tbody>
+    @foreach (var c in _items)
+    {
+        <tr><td><StatusChip Text="@(c.Side == ChargeSide.Revenue ? "Thu" : "Chi")" Color="@(c.Side == ChargeSide.Revenue ? Color.Success : Color.Warning)" /></td>
+            <td>@c.Description<br /><small class="muted">@c.PartnerName · @Fmt.D(c.Date)</small></td>
+            <td class="num nowrap">@c.Quantity.ToString("#,0.###") × @c.UnitPrice.ToString("#,0.##") @c.Currency @if (c.Currency != "VND") { <br /><small class="muted">tỷ giá @c.ExchangeRate.ToString("N0")</small> }</td>
+            <td class="num">@c.AmountVnd.ToString("N0")</td><td class="num">@c.VatVnd.ToString("N0")</td><td class="nowrap">@c.StatementCode</td>
+            <td class="nowrap">@if (c.StatementCode is null && (c.Side == ChargeSide.Revenue ? _canRevenue : _canCost)) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(c, c.Side)" /><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(c)" /> }</td></tr>
+    }
+    </tbody></MudSimpleTable>
+}
+@if (_pnl is not null)
+{
+    <div class="pnl"><div><span>Doanh thu</span><b>@Fmt.Money(_pnl.Revenue)</b></div>
+        @foreach (var p in _pnl.Costs) { <div class="muted"><span>@p.Label</span><span>−@Fmt.Money(p.Amount)</span></div> }
+        <div class="@(_pnl.Margin < 0 ? "text-error" : "")"><span><b>Lãi gộp</b></span><b>@Fmt.Money(_pnl.Margin) @(_pnl.MarginRate is { } r ? $"({r:0.#}%)" : "")</b></div></div>
+    <MudText Typo="Typo.caption" Class="muted">Chưa gồm VAT. Chi phí lô chia theo khối lượng tính cước, chi phí chuyến chia theo kg.</MudText>
+}
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>@(_m.Side == ChargeSide.Revenue ? "Doanh thu" : "Chi phí")</TitleContent>
+    <DialogContent><MudGrid Spacing="2">
+        @if (_m.Side == ChargeSide.Cost) { <MudItem xs="12"><PartnerSelect Label="Nhà cung cấp" Customers="false" Value="@(_m.PartnerId == Guid.Empty ? null : _m.PartnerId)" ValueChanged="v => _m.PartnerId = v ?? Guid.Empty" /></MudItem> }
+        <MudItem xs="6"><MudSelect T="Guid?" Value="_m.ChargeCodeId" ValueChanged="SetCode" Label="Loại phí" Variant="Variant.Outlined">@foreach (var c in _codes) { <MudSelectItem T="Guid?" Value="c.Id">@c.Name</MudSelectItem> }</MudSelect></MudItem>
+        <MudItem xs="6"><DateField Value="_m.Date" ValueChanged="d => _m.Date = d ?? Fmt.Today" Label="Ngày" Clearable="false" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="_m.Description" Label="Diễn giải" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="4"><MudNumericField @bind-Value="_m.Quantity" Label="Số lượng" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="5"><MudNumericField @bind-Value="_m.UnitPrice" Label="Đơn giá" Format="#,0.##" HideSpinButtons="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="3"><MudTextField @bind-Value="_m.Currency" Label="Tiền tệ" Variant="Variant.Outlined" MaxLength="3" /></MudItem>
+        <MudItem xs="6"><MudNumericField @bind-Value="_m.ExchangeRate" Label="Tỷ giá" HelperText="Để 1 thì lấy tỷ giá đã nhập theo ngày" Format="#,0.##" HideSpinButtons="true" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="6"><MudNumericField @bind-Value="_m.VatRate" Label="VAT %" Min="0" Max="20" Variant="Variant.Outlined" /></MudItem>
+    </MudGrid></DialogContent>
+    <DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [Parameter] public Guid? OrderId { get; set; }
+    [Parameter] public Guid? ShipmentId { get; set; }
+    [Parameter] public TransportOrder? Order { get; set; }
+    private List<ChargeView> _items = [];
+    private List<CatalogItem> _codes = [];
+    private OrderPnl? _pnl;
+    private Charge _m = new();
+    private bool _open;
+    private bool _canRevenue => Can(Permissions.FinanceManage) || Can(Permissions.SalesManage);
+    private bool _canCost => Can(Permissions.FinanceManage) || Can(Permissions.ForwardingManage);
+    protected override async Task OnInitializedAsync() { _codes = await Catalog.ItemsAsync(CatalogCategory.ChargeCode, activeOnly: true); await Reload(); }
+    private async Task Reload()
+    {
+        _items = await Load(() => Charges.ListAsync(OrderId, ShipmentId)) ?? [];
+        if (OrderId is { } o && Can(Permissions.FinanceView)) _pnl = await Load(() => Charges.PnlAsync(o));
+    }
+    private void SetCode(Guid? id) { var old = _codes.FirstOrDefault(c => c.Id == _m.ChargeCodeId)?.Name; _m.ChargeCodeId = id; if (string.IsNullOrEmpty(_m.Description) || _m.Description == old) _m.Description = _codes.FirstOrDefault(c => c.Id == id)?.Name ?? ""; }
+    private void Edit(ChargeView? c, ChargeSide side)
+    {
+        _m = c is null ? new Charge { Side = side, OrderId = OrderId, ShipmentId = ShipmentId, Date = Fmt.Today, VatRate = 8 }
+            : new Charge { Id = c.Id, Side = c.Side, OrderId = c.OrderId, ShipmentId = c.ShipmentId, PartnerId = c.PartnerId, ChargeCodeId = c.ChargeCodeId, Description = c.Description, Date = c.Date, Quantity = c.Quantity, UnitPrice = c.UnitPrice, Currency = c.Currency, ExchangeRate = c.ExchangeRate, VatRate = c.VatRate };
+        _open = true;
+    }
+    private async Task Save() { if (await Run(() => Charges.SaveAsync(_m), "Đã lưu")) { _open = false; await Reload(); } }
+    private async Task Delete(ChargeView c) { if (await Confirm($"Xoá khoản \"{c.Description}\"?", "Xoá") && await Run(() => Charges.DeleteAsync(c.Id), "Đã xoá")) await Reload(); }
+    private async Task FromRates()
+    {
+        var o = Order!;
+        var r = await Load(() => Rates.MatchAsync(RateSide.Sell, o.CustomerId, o.Mode, o.OriginId, o.DestinationId, o.GrossKg, o.Cbm, o.Containers, o.ContainerType));
+        if (r is null) return;
+        if (r.Count == 0) { Snackbar.Add("Chưa có giá cho tuyến này. Thêm ở Bảng giá.", Severity.Warning); return; }
+        if (!await Confirm("Thêm các khoản: " + string.Join("; ", r.Select(x => $"{x.Description}: {x.Quantity:#,0.###} × {x.UnitPrice:#,0.##} {x.Currency}")) + "?", "Thêm")) return;
+        await Run(async () => { foreach (var x in r) await Charges.SaveAsync(new Charge { Side = ChargeSide.Revenue, OrderId = o.Id, ChargeCodeId = x.ChargeCodeId, Description = x.Description, Date = Fmt.Today, Quantity = x.Quantity, UnitPrice = x.UnitPrice, Currency = x.Currency, ExchangeRate = x.ExchangeRate, VatRate = SalesText.IsInternational(o.Mode) ? 0 : 8 }); }, "Đã thêm theo bảng giá");
+        await Reload();
+    }
+}

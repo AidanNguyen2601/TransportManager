@@ -1,0 +1,22 @@
+@inherits AppPage
+@inject LocationService Svc
+<div class="toolbar"><MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Tên, mã, vùng giá" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search" />
+    <MudSelect T="LocationKind?" Value="_kind" ValueChanged="k => { _kind = k; _page = 1; return Reload(); }" Label="Loại" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var k in Enum.GetValues<LocationKind>()) { <MudSelectItem T="LocationKind?" Value="k">@LocationService.KindName(k)</MudSelectItem> }</MudSelect><span class="flex-grow-1"></span>
+    @if (Can(Permissions.Setup)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm địa điểm</MudButton> }</div>
+<MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Nước</th><th>Vùng giá</th><th>Địa chỉ</th><th></th></tr></thead><tbody>
+@foreach (var l in _data?.Items ?? []) { <tr class="@(l.IsActive ? "" : "muted")"><td>@l.Code</td><td>@l.Name</td><td>@LocationService.KindName(l.Kind)</td><td>@l.CountryCode</td><td><b>@l.Zone</b></td><td>@l.Address<br /><small class="muted">@l.ContactName @l.Phone</small></td><td>@if (Can(Permissions.Setup)) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(l)" /> }</td></tr> }
+</tbody></MudSimpleTable>
+@if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }"><TitleContent>Địa điểm</TitleContent><DialogContent><MudGrid Spacing="2">
+    <MudItem xs="4"><MudTextField @bind-Value="_m.Code" Label="Mã" Variant="Variant.Outlined" /></MudItem><MudItem xs="8"><MudTextField @bind-Value="_m.Name" Label="Tên" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="5"><MudSelect @bind-Value="_m.Kind" Label="Loại" Variant="Variant.Outlined">@foreach (var k in Enum.GetValues<LocationKind>()) { <MudSelectItem Value="k">@LocationService.KindName(k)</MudSelectItem> }</MudSelect></MudItem><MudItem xs="3"><MudTextField @bind-Value="_m.CountryCode" Label="Nước" MaxLength="2" Variant="Variant.Outlined" /></MudItem><MudItem xs="4"><MudTextField @bind-Value="_m.Zone" Label="Vùng giá" HelperText="VD HCM, SHA" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="12"><MudTextField @bind-Value="_m.Address" Label="Địa chỉ" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.ContactName" Label="Người liên hệ" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudTextField @bind-Value="_m.Phone" Label="Điện thoại" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="6"><MudNumericField @bind-Value="_m.Lat" Label="Vĩ độ" HideSpinButtons="true" Variant="Variant.Outlined" /></MudItem><MudItem xs="6"><MudNumericField @bind-Value="_m.Lng" Label="Kinh độ" HideSpinButtons="true" Variant="Variant.Outlined" /></MudItem><MudItem xs="12"><MudSwitch @bind-Value="_m.IsActive" Label="Đang dùng" Color="Color.Primary" /></MudItem>
+</MudGrid></DialogContent><DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton></DialogActions></MudDialog>
+@code {
+    private PagedResult<Location>? _data; private string? _search; private LocationKind? _kind; private int _page = 1; private Location _m = new(); private bool _open;
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _kind, _page));
+    private void Edit(Location? l) { _m = l is null ? new Location { Kind = LocationKind.Warehouse } : new Location { Id = l.Id, Code = l.Code, Name = l.Name, Kind = l.Kind, CountryCode = l.CountryCode, Zone = l.Zone, Address = l.Address, ContactName = l.ContactName, Phone = l.Phone, Lat = l.Lat, Lng = l.Lng, IsActive = l.IsActive }; _open = true; }
+    private async Task Save() { if (await Run(() => Svc.SaveAsync(_m), "Đã lưu địa điểm")) { _open = false; await Reload(); } }
+}

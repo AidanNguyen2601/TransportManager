@@ -1,0 +1,8 @@
+<div class="empty">
+    <MudIcon Icon="@Icon" Size="Size.Large" />
+    <div>@Text</div>
+</div>
+@code {
+    [Parameter] public string Text { get; set; } = "Chưa có dữ liệu.";
+    [Parameter] public string Icon { get; set; } = Icons.Material.Outlined.Inbox;
+}

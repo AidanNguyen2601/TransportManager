@@ -1,0 +1,14 @@
+@inherits AppPage
+@inject LocationService Svc
+<MudText Class="muted mb-3">Tỷ giá nhập tay. Khi ghi phí ngoại tệ, hệ thống lấy tỷ giá gần nhất không sau ngày phát sinh.</MudText>
+@if (Can(Permissions.Setup) || Can(Permissions.FinanceManage))
+{
+    <div class="toolbar"><MudTextField @bind-Value="_cur" Label="Ngoại tệ" MaxLength="3" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:110px" /><div style="max-width:180px"><DateField @bind-Value="_date" Label="Từ ngày" Margin="Margin.Dense" Clearable="false" /></div><MudNumericField @bind-Value="_rate" Label="1 ngoại tệ = VND" Format="#,0.##" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search" /><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Save">Lưu tỷ giá</MudButton></div>
+}
+<MudSimpleTable Dense="true"><thead><tr><th>Ngoại tệ</th><th>Từ ngày</th><th class="num">Tỷ giá (VND)</th></tr></thead><tbody>@foreach (var r in _list) { <tr><td><b>@r.Currency</b></td><td>@Fmt.D(r.Date)</td><td class="num">@r.Rate.ToString("#,0.##")</td></tr> }</tbody></MudSimpleTable>
+@code {
+    private List<ExchangeRate> _list = []; private string _cur = "USD"; private DateOnly? _date = Fmt.Today; private decimal _rate;
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _list = await Load(() => Svc.RatesAsync()) ?? [];
+    private async Task Save() { if (await Run(() => Svc.SaveRateAsync(_cur, _date ?? Fmt.Today, _rate), "Đã lưu tỷ giá")) await Reload(); }
+}

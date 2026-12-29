@@ -1,0 +1,21 @@
+@page "/reports"
+@inherits AppPage
+@inject ReportService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Báo cáo vận chuyển" Subtitle="Tính theo đơn giao trong tháng. Doanh thu, chi phí chưa gồm VAT."><Actions><MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="() => Move(-1)" /><b>Tháng @_period.ToString("MM/yyyy")</b><MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="() => Move(1)" Disabled="@(_period >= new DateOnly(Fmt.Today.Year, Fmt.Today.Month, 1))" /></Actions></PageTitle2>
+@if (_r is null) { <MudProgressLinear Indeterminate /> return; }
+<div class="stat-row"><div class="stat stat-info"><b>@_r.Delivered</b><span>Đơn đã giao · @_r.Created đơn tạo mới</span></div><div class="stat @(_r.OnTimeRate >= 90 ? "stat-success" : "stat-warning")"><b>@(_r.OnTimeRate is { } o ? $"{o:0.#}%" : "—")</b><span>Đúng hẹn: @_r.OnTime / @_r.WithDue đơn có hẹn giao</span></div><div class="stat stat-info"><b>@Fmt.Money(_r.Revenue)</b><span>Doanh thu</span></div><div class="stat stat-warning"><b>@Fmt.Money(_r.Cost)</b><span>Chi phí</span></div><div class="stat @(_r.Margin >= 0 ? "stat-success" : "stat-error")"><b>@Fmt.Money(_r.Margin)</b><span>Lãi gộp @(_r.Revenue > 0 ? $"{_r.Margin * 100 / _r.Revenue:0.#}%" : "")</span></div></div>
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="5"><MudPaper Outlined="true" Class="pa-4"><b>6 tháng gần nhất (triệu đồng)</b><div class="bars">@foreach (var p in _r.Trend) { <div class="bar-col"><div class="pair"><div class="bar bar-rev" style="height:@H(p.Revenue)" title="@($"Doanh thu {Fmt.Money(p.Revenue)}")"></div><div class="bar bar-cost" style="height:@H(p.Cost)" title="@($"Chi phí {Fmt.Money(p.Cost)}")"></div></div><small><b>@((p.Revenue / 1_000_000).ToString("N0"))</b></small><small class="muted">@((p.Cost / 1_000_000).ToString("N0"))</small><small class="muted">@(p.Period % 100)/@(p.Period / 100 % 100)</small></div> }</div><div class="legend mt-2"><span><i class="bar-rev"></i>Doanh thu</span><span><i class="bar-cost"></i>Chi phí</span></div></MudPaper></MudItem>
+    <MudItem xs="12" md="7"><MudPaper Outlined="true" Class="pa-4"><b>Theo phương thức</b><Table1 Rows="_r.ByMode" /></MudPaper></MudItem>
+    <MudItem xs="12" md="7"><MudPaper Outlined="true" Class="pa-4"><b>10 khách hàng doanh thu cao nhất</b><Table1 Rows="_r.ByCustomer" /></MudPaper></MudItem>
+    <MudItem xs="12" md="5"><MudPaper Outlined="true" Class="pa-4"><b>Đơn lãi dưới 5%</b>@if (_r.LowMargin.Count == 0) { <Empty Text="Không có đơn nào." /> } else { <Table1 Rows="_r.LowMargin" ShowOrders="false" /> }</MudPaper></MudItem>
+    <MudItem xs="12"><MudPaper Outlined="true" Class="pa-4"><b>Đội xe trong tháng</b>@if (_r.Vehicles.Count == 0) { <Empty Text="Chưa có chuyến hoàn thành." /> } else { <MudSimpleTable Dense="true"><thead><tr><th>Xe</th><th class="num">Chuyến</th><th class="num">Km</th><th class="num">Nhiên liệu (lít)</th><th class="num">Tiền dầu</th><th class="num">L/100 km (định mức)</th><th class="num">Bảo dưỡng</th></tr></thead><tbody>@foreach (var v in _r.Vehicles) { <tr><td><b>@v.Plate</b> <small class="muted">@v.Type</small></td><td class="num">@v.Trips</td><td class="num">@v.Km.ToString("N0")</td><td class="num">@v.Liters.ToString("N0")</td><td class="num">@Fmt.Money(v.FuelCost)</td><td class="num @(v.Consumption > v.Norm * 1.1m ? "text-error" : "")">@(v.Consumption?.ToString("0.0") ?? "—") (@v.Norm.ToString("0.#"))</td><td class="num">@Fmt.Money(v.MaintenanceCost)</td></tr> }</tbody></MudSimpleTable> }</MudPaper></MudItem>
+</MudGrid>
+@code {
+    private DateOnly _period = new(Fmt.Today.Year, Fmt.Today.Month, 1); private ReportSummary? _r;
+    protected override Task OnInitializedAsync() { if (!Can(Permissions.ReportView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
+    private async Task Reload() => _r = await Load(() => Svc.MonthAsync(Period.Of(_period)));
+    private Task Move(int m) { _period = _period.AddMonths(m); return Reload(); }
+    private string H(decimal v) { var max = _r!.Trend.Max(p => Math.Max(p.Revenue, p.Cost)); return max <= 0 ? "0" : FormattableString.Invariant($"{v * 100 / max:0.#}%"); }
+}

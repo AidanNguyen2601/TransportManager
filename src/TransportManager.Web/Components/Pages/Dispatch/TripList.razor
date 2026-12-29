@@ -1,0 +1,25 @@
+@page "/trips"
+@inherits AppPage
+@inject TripService Svc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="Chuyến xe"><Actions>@if (Can(Permissions.DispatchManage)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/dispatch">Lập chuyến</MudButton> }</Actions></PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    <div class="toolbar"><MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; return First(); }" Placeholder="Số chuyến, biển số, tài xế, số đơn" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" />
+        <MudSelect T="TripStatus?" Value="_status" ValueChanged="s => { _status = s; return First(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<TripStatus>()) { <MudSelectItem T="TripStatus?" Value="s">@TripService.StatusName(s)</MudSelectItem> }</MudSelect>
+        <div style="max-width:190px"><DateField Value="_date" ValueChanged="d => { _date = d; return First(); }" Label="Chạy trong ngày" Margin="Margin.Dense" /></div></div>
+    @if (_data?.Items.Count == 0) { <Empty Text="Không có chuyến nào khớp bộ lọc." /> }
+    <MudSimpleTable Dense="true" Hover="true" Class="clickable"><thead><tr><th>Chuyến</th><th>Xe / tài xế</th><th>Đơn hàng</th><th>Thời gian</th><th class="num">Tải</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach (var t in _data?.Items ?? [])
+    {
+        <tr @onclick='() => Nav.NavigateTo($"/trips/{t.Id}")'><td><b>@t.Code</b></td><td>@(t.Plate ?? "Chưa giao xe")<br /><small class="muted">@t.DriverName @(t.CarrierName is null ? "" : $"· {t.CarrierName}")</small></td><td>@t.OrderCodes</td><td class="nowrap">@Fmt.T2(t.PlannedStart)<br /><small class="muted">→ @Fmt.T2(t.PlannedEnd)</small></td><td class="num nowrap">@t.GrossKg.ToString("N0") kg<br /><small class="muted">@(t.PayloadKg is { } p && p > 0 ? $"{t.GrossKg * 100 / p:0}%" : "")</small></td><td>@t.DoneStops/@t.Stops điểm</td><td><StatusChip Value="L.Of(t.Status)" /></td></tr>
+    }
+    </tbody></MudSimpleTable>
+    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+</MudPaper>
+@code {
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusQ { get; set; }
+    private PagedResult<TripListItem>? _data; private string? _search; private TripStatus? _status; private DateOnly? _date; private int _page = 1;
+    protected override Task OnInitializedAsync() { if (!Can(Permissions.DispatchView)) { Denied = true; return Task.CompletedTask; } _status = Enum.TryParse<TripStatus>(StatusQ, out var s) ? s : null; return Reload(); }
+    private Task First() { _page = 1; return Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_date, _status, false, _search, _page));
+}

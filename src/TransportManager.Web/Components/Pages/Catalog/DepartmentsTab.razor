@@ -1,0 +1,69 @@
+@inherits AppPage
+@inject CatalogService Catalog
+<div class="toolbar">
+    <MudText Class="muted flex-grow-1">Cơ cấu tổ chức dạng cây. Trưởng phòng là người duyệt bước "Trưởng phòng" trong quy trình phê duyệt.</MudText>
+    @if (Can(Permissions.Setup)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm phòng ban</MudButton> }
+</div>
+<MudSimpleTable Dense="true" Hover="true">
+    <thead><tr><th>Mã</th><th>Tên phòng ban</th><th>Trưởng phòng</th><th>Điện thoại</th><th class="num">Nhân sự</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var d in _items)
+    {
+        <tr>
+            <td>@d.Code</td>
+            <td style="@($"padding-left:{12 + d.Level * 22}px")">@(d.Level > 0 ? "└ " : "")@d.Name</td>
+            <td>@d.HeadName</td><td>@d.Phone</td><td class="num">@d.MemberCount</td>
+            <td>@if (!d.IsActive) { <StatusChip Text="Ngừng" /> }</td>
+            <td class="nowrap">@if (Can(Permissions.Setup)) {
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(d)" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(d)" /> }</td>
+        </tr>
+    }
+    </tbody>
+</MudSimpleTable>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>@(_m.Id == _newId ? "Thêm phòng ban" : "Sửa phòng ban")</TitleContent>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudTextField @bind-Value="_m.Code" Label="Mã" Variant="Variant.Outlined" Required="true" />
+            <MudTextField @bind-Value="_m.Name" Label="Tên phòng ban" Variant="Variant.Outlined" Required="true" />
+            <MudSelect T="Guid?" @bind-Value="_m.ParentId" Label="Trực thuộc" Variant="Variant.Outlined" Clearable="true">
+                @foreach (var d in _items.Where(x => x.Id != _m.Id)) { <MudSelectItem T="Guid?" Value="d.Id">@(new string('—', d.Level)) @d.Name</MudSelectItem> }
+            </MudSelect>
+            <UserSelect Label="Trưởng phòng" @bind-Value="_m.HeadUserId" />
+            <MudTextField @bind-Value="_m.Phone" Label="Điện thoại" Variant="Variant.Outlined" />
+            <MudNumericField @bind-Value="_m.SortOrder" Label="Thứ tự" Variant="Variant.Outlined" />
+            <MudSwitch @bind-Value="_m.IsActive" Label="Đang hoạt động" Color="Color.Primary" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _open = false">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    private List<DepartmentNode> _items = [];
+    private Department _m = new();
+    private Guid _newId;
+    private bool _open;
+
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _items = await Load(() => Catalog.DepartmentTreeAsync()) ?? [];
+
+    private void Edit(DepartmentNode? d)
+    {
+        _newId = Guid.CreateVersion7();
+        _m = d is null ? new Department { Id = _newId } : new Department { Id = d.Id, Code = d.Code, Name = d.Name, ParentId = d.ParentId, HeadUserId = d.HeadUserId, Phone = d.Phone, SortOrder = d.SortOrder, IsActive = d.IsActive };
+        _open = true;
+    }
+
+    private async Task Save()
+    {
+        if (await Run(() => Catalog.SaveDepartmentAsync(_m), "Đã lưu phòng ban")) { _open = false; await Reload(); }
+    }
+
+    private async Task Delete(DepartmentNode d)
+    {
+        if (await Confirm($"Xoá phòng ban \"{d.Name}\"?", "Xoá") && await Run(() => Catalog.DeleteAsync<Department>(d.Id), "Đã xoá")) await Reload();
+    }
+}

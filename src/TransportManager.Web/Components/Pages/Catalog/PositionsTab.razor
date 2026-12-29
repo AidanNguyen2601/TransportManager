@@ -1,0 +1,44 @@
+@using Position = TransportManager.Modules.Core.Domain.Position
+@inherits AppPage
+@inject CatalogService Catalog
+<div class="toolbar">
+    <span class="flex-grow-1"></span>
+    @if (Can(Permissions.Setup)) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm chức vụ</MudButton> }
+</div>
+<MudSimpleTable Dense="true" Hover="true">
+    <thead><tr><th>Mã</th><th>Tên chức vụ</th><th class="num">Cấp</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in _items)
+    {
+        <tr><td>@p.Code</td><td>@p.Name</td><td class="num">@p.Level</td><td>@if (!p.IsActive) { <StatusChip Text="Ngừng" /> }</td>
+            <td class="nowrap">@if (Can(Permissions.Setup)) {
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(p)" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(p)" /> }</td></tr>
+    }
+    </tbody>
+</MudSimpleTable>
+<MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true }">
+    <TitleContent>Chức vụ</TitleContent>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudTextField @bind-Value="_m.Code" Label="Mã" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_m.Name" Label="Tên chức vụ" Variant="Variant.Outlined" />
+            <MudNumericField @bind-Value="_m.Level" Label="Cấp (1 = cao nhất)" Variant="Variant.Outlined" />
+            <MudSwitch @bind-Value="_m.IsActive" Label="Đang sử dụng" Color="Color.Primary" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => _open = false">Huỷ</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton>
+    </DialogActions>
+</MudDialog>
+@code {
+    private List<Position> _items = [];
+    private Position _m = new();
+    private bool _open;
+    protected override Task OnInitializedAsync() => Reload();
+    private async Task Reload() => _items = await Load(() => Catalog.PositionsAsync()) ?? [];
+    private void Edit(Position? p) { _m = p is null ? new Position() : new Position { Id = p.Id, Code = p.Code, Name = p.Name, Level = p.Level, IsActive = p.IsActive }; _open = true; }
+    private async Task Save() { if (await Run(() => Catalog.SavePositionAsync(_m), "Đã lưu")) { _open = false; await Reload(); } }
+    private async Task Delete(Position p) { if (await Confirm($"Xoá chức vụ \"{p.Name}\"?", "Xoá") && await Run(() => Catalog.DeleteAsync<Position>(p.Id), "Đã xoá")) await Reload(); }
+}

@@ -1,0 +1,433 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.71kB 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/debian:bookworm-slim
+#2 DONE 3.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 138B 0.1s done
+#3 DONE 0.2s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [flutter 1/4] FROM docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+#5 resolve docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c 0.1s done
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 0B / 28.25MB 0.2s
+#5 ...
+
+#4 [internal] load build context
+#4 transferring context: 1.97MB 0.4s done
+#4 DONE 0.4s
+
+#5 [flutter 1/4] FROM docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 3.15MB / 28.25MB 0.8s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 5.24MB / 28.25MB 1.1s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 7.34MB / 28.25MB 1.4s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 9.44MB / 28.25MB 1.7s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 11.53MB / 28.25MB 2.0s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 13.63MB / 28.25MB 2.3s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 15.73MB / 28.25MB 2.7s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 17.83MB / 28.25MB 3.0s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 20.97MB / 28.25MB 3.3s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 23.07MB / 28.25MB 3.6s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 25.17MB / 28.25MB 3.8s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 27.26MB / 28.25MB 4.1s
+#5 sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 28.25MB / 28.25MB 4.4s done
+#5 extracting sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200
+#5 extracting sha256:4f533ded413922a274cb1da49863b31e97ccade8007d1238b7644a7534bc3200 5.7s done
+#5 DONE 10.4s
+
+#6 [flutter 2/4] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git jq unzip xz-utils && rm -rf /var/lib/apt/lists/*
+#6 4.647 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#6 4.807 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#6 4.887 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#6 5.055 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#6 7.132 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#6 7.132 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [388 kB]
+#6 8.729 Fetched 9427 kB in 4s (2325 kB/s)
+#6 8.729 Reading package lists...
+#6 10.34 Reading package lists...
+#6 12.47 Building dependency tree...
+#6 13.18 Reading state information...
+#6 13.85 The following additional packages will be installed:
+#6 13.85   git-man libbrotli1 libcurl3-gnutls libcurl4 liberror-perl libexpat1
+#6 13.85   libgdbm-compat4 libgdbm6 libgssapi-krb5-2 libjq1 libk5crypto3 libkeyutils1
+#6 13.85   libkrb5-3 libkrb5support0 libldap-2.5-0 libnghttp2-14 libonig5 libperl5.36
+#6 13.85   libpsl5 librtmp1 libsasl2-2 libsasl2-modules-db libssh2-1 libssl3 openssl
+#6 13.85   perl perl-modules-5.36
+#6 13.85 Suggested packages:
+#6 13.85   gettext-base git-daemon-run | git-daemon-sysvinit git-doc git-email git-gui
+#6 13.85   gitk gitweb git-cvs git-mediawiki git-svn gdbm-l10n krb5-doc krb5-user
+#6 13.85   sensible-utils perl-doc libterm-readline-gnu-perl
+#6 13.85   | libterm-readline-perl-perl make libtap-harness-archive-perl zip
+#6 13.85 Recommended packages:
+#6 13.85   patch less ssh-client krb5-locales libldap-common publicsuffix
+#6 13.85   libsasl2-modules netbase
+#6 14.22 The following NEW packages will be installed:
+#6 14.22   ca-certificates curl git git-man jq libbrotli1 libcurl3-gnutls libcurl4
+#6 14.22   liberror-perl libexpat1 libgdbm-compat4 libgdbm6 libgssapi-krb5-2 libjq1
+#6 14.22   libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libldap-2.5-0
+#6 14.22   libnghttp2-14 libonig5 libperl5.36 libpsl5 librtmp1 libsasl2-2
+#6 14.22   libsasl2-modules-db libssh2-1 libssl3 openssl perl perl-modules-5.36 unzip
+#6 14.22   xz-utils
+#6 14.72 0 upgraded, 33 newly installed, 0 to remove and 0 not upgraded.
+#6 14.72 Need to get 24.1 MB of archives.
+#6 14.72 After this operation, 116 MB of additional disk space will be used.
+#6 14.72 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 perl-modules-5.36 all 5.36.0-7+deb12u4 [2817 kB]
+#6 15.83 Get:2 http://deb.debian.org/debian bookworm/main amd64 libgdbm6 amd64 1.23-3 [72.2 kB]
+#6 15.86 Get:3 http://deb.debian.org/debian bookworm/main amd64 libgdbm-compat4 amd64 1.23-3 [48.2 kB]
+#6 15.88 Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 libperl5.36 amd64 5.36.0-7+deb12u4 [4208 kB]
+#6 17.22 Get:5 http://deb.debian.org/debian-security bookworm-security/main amd64 perl amd64 5.36.0-7+deb12u4 [239 kB]
+#6 17.26 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#6 17.67 Get:7 http://deb.debian.org/debian-security bookworm-security/main amd64 openssl amd64 3.0.22-1~deb12u2 [1442 kB]
+#6 17.96 Get:8 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+#6 18.00 Get:9 http://deb.debian.org/debian-security bookworm-security/main amd64 xz-utils amd64 5.4.1-1+deb12u2 [471 kB]
+#6 18.09 Get:10 http://deb.debian.org/debian-security bookworm-security/main amd64 libbrotli1 amd64 1.0.9-2+deb12u1 [275 kB]
+#6 18.14 Get:11 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+#6 18.15 Get:12 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+#6 18.16 Get:13 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+#6 18.16 Get:14 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+#6 18.22 Get:15 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+#6 18.25 Get:16 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg-10+deb12u1 [20.5 kB]
+#6 18.25 Get:17 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-2 amd64 2.1.28+dfsg-10+deb12u1 [59.9 kB]
+#6 18.26 Get:18 http://deb.debian.org/debian bookworm/main amd64 libldap-2.5-0 amd64 2.5.13+dfsg-5 [183 kB]
+#6 18.28 Get:19 http://deb.debian.org/debian bookworm/main amd64 libnghttp2-14 amd64 1.52.0-1+deb12u3 [72.4 kB]
+#6 18.29 Get:20 http://deb.debian.org/debian bookworm/main amd64 libpsl5 amd64 0.21.2-1 [58.7 kB]
+#6 18.30 Get:21 http://deb.debian.org/debian bookworm/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b2 [60.8 kB]
+#6 18.32 Get:22 http://deb.debian.org/debian-security bookworm-security/main amd64 libssh2-1 amd64 1.10.0-3+deb12u1 [176 kB]
+#6 18.36 Get:23 http://deb.debian.org/debian bookworm/main amd64 libcurl4 amd64 7.88.1-10+deb12u15 [392 kB]
+#6 18.49 Get:24 http://deb.debian.org/debian bookworm/main amd64 curl amd64 7.88.1-10+deb12u15 [316 kB]
+#6 18.62 Get:25 http://deb.debian.org/debian bookworm/main amd64 libcurl3-gnutls amd64 7.88.1-10+deb12u15 [386 kB]
+#6 18.75 Get:26 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u6 [111 kB]
+#6 18.83 Get:27 http://deb.debian.org/debian bookworm/main amd64 liberror-perl all 0.17029-2 [29.0 kB]
+#6 18.83 Get:28 http://deb.debian.org/debian bookworm/main amd64 git-man all 1:2.39.5-0+deb12u3 [2053 kB]
+#6 19.77 Get:29 http://deb.debian.org/debian bookworm/main amd64 git amd64 1:2.39.5-0+deb12u3 [7264 kB]
+#6 22.62 Get:30 http://deb.debian.org/debian bookworm/main amd64 libonig5 amd64 6.9.8-1 [188 kB]
+#6 22.75 Get:31 http://deb.debian.org/debian-security bookworm-security/main amd64 libjq1 amd64 1.6-2.1+deb12u3 [136 kB]
+#6 22.83 Get:32 http://deb.debian.org/debian-security bookworm-security/main amd64 jq amd64 1.6-2.1+deb12u3 [64.4 kB]
+#6 22.84 Get:33 http://deb.debian.org/debian-security bookworm-security/main amd64 unzip amd64 6.0-28+deb12u1 [167 kB]
+#6 23.26 debconf: delaying package configuration, since apt-utils is not installed
+#6 23.34 Fetched 24.1 MB in 8s (2877 kB/s)
+#6 23.48 Selecting previously unselected package perl-modules-5.36.
+#6 23.48 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6096 files and directories currently installed.)
+#6 23.59 Preparing to unpack .../00-perl-modules-5.36_5.36.0-7+deb12u4_all.deb ...
+#6 23.63 Unpacking perl-modules-5.36 (5.36.0-7+deb12u4) ...
+#6 25.33 Selecting previously unselected package libgdbm6:amd64.
+#6 25.34 Preparing to unpack .../01-libgdbm6_1.23-3_amd64.deb ...
+#6 25.39 Unpacking libgdbm6:amd64 (1.23-3) ...
+#6 25.53 Selecting previously unselected package libgdbm-compat4:amd64.
+#6 25.53 Preparing to unpack .../02-libgdbm-compat4_1.23-3_amd64.deb ...
+#6 25.56 Unpacking libgdbm-compat4:amd64 (1.23-3) ...
+#6 25.95 Selecting previously unselected package libperl5.36:amd64.
+#6 25.95 Preparing to unpack .../03-libperl5.36_5.36.0-7+deb12u4_amd64.deb ...
+#6 25.96 Unpacking libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+#6 27.87 Selecting previously unselected package perl.
+#6 27.87 Preparing to unpack .../04-perl_5.36.0-7+deb12u4_amd64.deb ...
+#6 28.35 Unpacking perl (5.36.0-7+deb12u4) ...
+#6 28.66 Selecting previously unselected package libssl3:amd64.
+#6 28.67 Preparing to unpack .../05-libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#6 28.69 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#6 29.43 Selecting previously unselected package openssl.
+#6 29.43 Preparing to unpack .../06-openssl_3.0.22-1~deb12u2_amd64.deb ...
+#6 29.44 Unpacking openssl (3.0.22-1~deb12u2) ...
+#6 30.14 Selecting previously unselected package ca-certificates.
+#6 30.14 Preparing to unpack .../07-ca-certificates_20250419~deb12u2_all.deb ...
+#6 30.18 Unpacking ca-certificates (20250419~deb12u2) ...
+#6 30.82 Selecting previously unselected package xz-utils.
+#6 30.82 Preparing to unpack .../08-xz-utils_5.4.1-1+deb12u2_amd64.deb ...
+#6 30.84 Unpacking xz-utils (5.4.1-1+deb12u2) ...
+#6 31.22 Selecting previously unselected package libbrotli1:amd64.
+#6 31.22 Preparing to unpack .../09-libbrotli1_1.0.9-2+deb12u1_amd64.deb ...
+#6 31.25 Unpacking libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+#6 31.52 Selecting previously unselected package libkrb5support0:amd64.
+#6 31.52 Preparing to unpack .../10-libkrb5support0_1.20.1-2+deb12u5_amd64.deb ...
+#6 31.54 Unpacking libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#6 31.70 Selecting previously unselected package libk5crypto3:amd64.
+#6 31.70 Preparing to unpack .../11-libk5crypto3_1.20.1-2+deb12u5_amd64.deb ...
+#6 31.74 Unpacking libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#6 32.02 Selecting previously unselected package libkeyutils1:amd64.
+#6 32.02 Preparing to unpack .../12-libkeyutils1_1.6.3-2_amd64.deb ...
+#6 32.04 Unpacking libkeyutils1:amd64 (1.6.3-2) ...
+#6 32.36 Selecting previously unselected package libkrb5-3:amd64.
+#6 32.36 Preparing to unpack .../13-libkrb5-3_1.20.1-2+deb12u5_amd64.deb ...
+#6 32.36 Unpacking libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#6 33.60 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#6 33.60 Preparing to unpack .../14-libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb ...
+#6 33.63 Unpacking libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#6 34.26 Selecting previously unselected package libsasl2-modules-db:amd64.
+#6 34.26 Preparing to unpack .../15-libsasl2-modules-db_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+#6 34.29 Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#6 34.64 Selecting previously unselected package libsasl2-2:amd64.
+#6 34.64 Preparing to unpack .../16-libsasl2-2_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+#6 34.67 Unpacking libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#6 35.08 Selecting previously unselected package libldap-2.5-0:amd64.
+#6 35.08 Preparing to unpack .../17-libldap-2.5-0_2.5.13+dfsg-5_amd64.deb ...
+#6 35.11 Unpacking libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+#6 35.47 Selecting previously unselected package libnghttp2-14:amd64.
+#6 35.47 Preparing to unpack .../18-libnghttp2-14_1.52.0-1+deb12u3_amd64.deb ...
+#6 35.47 Unpacking libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+#6 35.60 Selecting previously unselected package libpsl5:amd64.
+#6 35.60 Preparing to unpack .../19-libpsl5_0.21.2-1_amd64.deb ...
+#6 35.60 Unpacking libpsl5:amd64 (0.21.2-1) ...
+#6 37.06 Selecting previously unselected package librtmp1:amd64.
+#6 37.08 Preparing to unpack .../20-librtmp1_2.4+20151223.gitfa8646d.1-2+b2_amd64.deb ...
+#6 37.16 Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+#6 37.44 Selecting previously unselected package libssh2-1:amd64.
+#6 37.44 Preparing to unpack .../21-libssh2-1_1.10.0-3+deb12u1_amd64.deb ...
+#6 37.46 Unpacking libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+#6 37.85 Selecting previously unselected package libcurl4:amd64.
+#6 37.85 Preparing to unpack .../22-libcurl4_7.88.1-10+deb12u15_amd64.deb ...
+#6 37.90 Unpacking libcurl4:amd64 (7.88.1-10+deb12u15) ...
+#6 38.74 Selecting previously unselected package curl.
+#6 38.74 Preparing to unpack .../23-curl_7.88.1-10+deb12u15_amd64.deb ...
+#6 38.83 Unpacking curl (7.88.1-10+deb12u15) ...
+#6 39.36 Selecting previously unselected package libcurl3-gnutls:amd64.
+#6 39.36 Preparing to unpack .../24-libcurl3-gnutls_7.88.1-10+deb12u15_amd64.deb ...
+#6 39.42 Unpacking libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+#6 40.01 Selecting previously unselected package libexpat1:amd64.
+#6 40.01 Preparing to unpack .../25-libexpat1_2.5.0-1+deb12u6_amd64.deb ...
+#6 40.02 Unpacking libexpat1:amd64 (2.5.0-1+deb12u6) ...
+#6 40.54 Selecting previously unselected package liberror-perl.
+#6 40.54 Preparing to unpack .../26-liberror-perl_0.17029-2_all.deb ...
+#6 40.55 Unpacking liberror-perl (0.17029-2) ...
+#6 40.65 Selecting previously unselected package git-man.
+#6 40.65 Preparing to unpack .../27-git-man_1%3a2.39.5-0+deb12u3_all.deb ...
+#6 40.66 Unpacking git-man (1:2.39.5-0+deb12u3) ...
+#6 41.24 Selecting previously unselected package git.
+#6 41.25 Preparing to unpack .../28-git_1%3a2.39.5-0+deb12u3_amd64.deb ...
+#6 41.28 Unpacking git (1:2.39.5-0+deb12u3) ...
+#6 43.29 Selecting previously unselected package libonig5:amd64.
+#6 43.30 Preparing to unpack .../29-libonig5_6.9.8-1_amd64.deb ...
+#6 43.37 Unpacking libonig5:amd64 (6.9.8-1) ...
+#6 43.59 Selecting previously unselected package libjq1:amd64.
+#6 43.59 Preparing to unpack .../30-libjq1_1.6-2.1+deb12u3_amd64.deb ...
+#6 43.61 Unpacking libjq1:amd64 (1.6-2.1+deb12u3) ...
+#6 43.77 Selecting previously unselected package jq.
+#6 43.78 Preparing to unpack .../31-jq_1.6-2.1+deb12u3_amd64.deb ...
+#6 43.79 Unpacking jq (1.6-2.1+deb12u3) ...
+#6 44.00 Selecting previously unselected package unzip.
+#6 44.01 Preparing to unpack .../32-unzip_6.0-28+deb12u1_amd64.deb ...
+#6 44.02 Unpacking unzip (6.0-28+deb12u1) ...
+#6 44.35 Setting up libexpat1:amd64 (2.5.0-1+deb12u6) ...
+#6 44.45 Setting up libkeyutils1:amd64 (1.6.3-2) ...
+#6 44.57 Setting up libpsl5:amd64 (0.21.2-1) ...
+#6 44.57 Setting up unzip (6.0-28+deb12u1) ...
+#6 44.90 Setting up libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+#6 45.01 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#6 45.05 Setting up libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+#6 45.07 Setting up libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#6 45.10 Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#6 45.16 Setting up perl-modules-5.36 (5.36.0-7+deb12u4) ...
+#6 45.21 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+#6 45.29 Setting up xz-utils (5.4.1-1+deb12u2) ...
+#6 45.37 update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+#6 45.37 update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+#6 45.45 Setting up libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#6 45.52 Setting up libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#6 45.56 Setting up git-man (1:2.39.5-0+deb12u3) ...
+#6 45.62 Setting up libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+#6 45.73 Setting up libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#6 45.82 Setting up openssl (3.0.22-1~deb12u2) ...
+#6 45.93 Setting up libonig5:amd64 (6.9.8-1) ...
+#6 45.98 Setting up libgdbm6:amd64 (1.23-3) ...
+#6 46.00 Setting up libjq1:amd64 (1.6-2.1+deb12u3) ...
+#6 46.08 Setting up libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+#6 46.19 Setting up ca-certificates (20250419~deb12u2) ...
+#6 46.48 debconf: unable to initialize frontend: Dialog
+#6 46.48 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#6 46.48 debconf: falling back to frontend: Readline
+#6 46.50 debconf: unable to initialize frontend: Readline
+#6 46.50 debconf: (This frontend requires a controlling tty.)
+#6 46.50 debconf: falling back to frontend: Teletype
+#6 48.03 Updating certificates in /etc/ssl/certs...
+#6 52.56 148 added, 0 removed; done.
+#6 52.66 Setting up libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#6 52.73 Setting up libgdbm-compat4:amd64 (1.23-3) ...
+#6 52.77 Setting up jq (1.6-2.1+deb12u3) ...
+#6 52.86 Setting up libcurl4:amd64 (7.88.1-10+deb12u15) ...
+#6 52.93 Setting up curl (7.88.1-10+deb12u15) ...
+#6 52.96 Setting up libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+#6 52.99 Setting up libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+#6 53.01 Setting up perl (5.36.0-7+deb12u4) ...
+#6 53.07 Setting up liberror-perl (0.17029-2) ...
+#6 53.10 Setting up git (1:2.39.5-0+deb12u3) ...
+#6 53.15 Processing triggers for libc-bin (2.36-9+deb12u15) ...
+#6 53.23 Processing triggers for ca-certificates (20250419~deb12u2) ...
+#6 53.25 Updating certificates in /etc/ssl/certs...
+#6 56.33 0 added, 0 removed; done.
+#6 56.33 Running hooks in /etc/ca-certificates/update.d...
+#6 56.34 done.
+#6 DONE 57.0s
+
+#7 [flutter 3/4] RUN set -e;     curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json -o /tmp/r.json;     path=$(jq -r --arg v "" 'if $v == "" then (.current_release.stable as $h | [.releases[] | select(.hash == $h and .channel == "stable")][0].archive) else ([.releases[] | select(.version == $v and .channel == "stable")][0].archive) end' /tmp/r.json);     echo "Flutter: $path";     curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/$path" | tar -xJ -C /opt;     git config --global --add safe.directory /opt/flutter
+#7 1.684 Flutter: stable/linux/flutter_linux_3.50.4-stable.tar.xz
+#7 DONE 346.5s
+
+#8 [flutter 4/4] RUN flutter --disable-analytics >/dev/null 2>&1 || true; flutter config --no-cli-animations >/dev/null 2>&1 || true; flutter precache --web && flutter --version
+#8 42.26 Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git
+#8 42.26 Framework • revision fd84ba6db8 (6 days ago) • 2026-12-18 15:50:26 -0800
+#8 42.26 Engine • hash 6aa67838bbe1e919781ec2a6ce134be17d726f7e (revision 9cd60c2018) (8 days ago) • 2026-12-15 23:03:13.000Z
+#8 42.26 Tools • Dart 3.14.4 • DevTools 2.61.0
+#8 DONE 42.6s
+
+#9 [app 1/7] WORKDIR /work
+#9 DONE 0.6s
+
+#10 [app 2/7] RUN flutter create --platforms web --project-name transport_app --org vn.vanchuyen . >/dev/null && rm -rf test lib
+#10 DONE 1.3s
+
+#11 [app 3/7] COPY mobile/transport_app/pubspec.yaml mobile/transport_app/analysis_options.yaml ./
+#11 DONE 0.1s
+
+#12 [app 4/7] COPY mobile/transport_app/assets assets/
+#12 DONE 0.1s
+
+#13 [app 5/7] RUN flutter pub get
+#13 0.414 Resolving dependencies...
+#13 1.186 Downloading packages...
+#13 5.879 + args 2.7.0
+#13 5.879 + cli_util 0.6.2
+#13 5.879 + code_assets 2.2.0
+#13 5.879 + cross_file 0.3.5+5 (0.4.1 available)
+#13 5.879 + crypto 3.0.8
+#13 5.879 + dbus 0.7.15 (0.8.1 available)
+#13 5.879 + ffi 2.2.0
+#13 5.879 + ffi_leak_tracker 0.1.2
+#13 5.879 + file 7.0.1
+#13 5.879 + file_selector_linux 0.9.4+1
+#13 5.879 + file_selector_macos 0.9.5+2
+#13 5.879 + file_selector_platform_interface 2.7.0
+#13 5.879 + file_selector_windows 0.9.3+6
+#13 5.879 + fixnum 1.1.1
+#13 5.879   flutter_localizations 0.0.0 from sdk flutter (from transitive dependency to direct dependency)
+#13 5.879 + flutter_plugin_android_lifecycle 2.0.35
+#13 5.879 + flutter_web_plugins 0.0.0 from sdk flutter
+#13 5.879 + geoclue 0.1.1
+#13 5.879 + geolocator 14.2.0
+#13 5.879 + geolocator_android 5.3.1
+#13 5.879 + geolocator_apple 2.5.0
+#13 5.879 + geolocator_linux 0.3.0
+#13 5.879 + geolocator_platform_interface 4.5.0
+#13 5.879 + geolocator_web 4.2.0
+#13 5.879 + geolocator_windows 0.3.1
+#13 5.879 + gsettings 0.2.8 (0.2.9 available)
+#13 5.879 + hooks 2.2.0
+#13 5.879 + http 1.7.0
+#13 5.879 + http_parser 4.1.3
+#13 5.879 + image_picker 1.2.4
+#13 5.879 + image_picker_android 0.8.13+26
+#13 5.879 + image_picker_for_web 3.1.1
+#13 5.879 + image_picker_ios 0.8.13+16
+#13 5.879 + image_picker_linux 0.2.2
+#13 5.879 + image_picker_macos 0.2.2+1
+#13 5.879 + image_picker_platform_interface 2.11.2
+#13 5.879 + image_picker_windows 0.2.2
+#13 5.879 + jni 1.3.0
+#13 5.879 + jni_util 1.0.1
+#13 5.879 + logging 1.3.0
+#13 5.879   material_color_utilities 0.13.0 (0.13.1 available)
+#13 5.879 + mime 2.1.0
+#13 5.879 + objective_c 9.6.4
+#13 5.879 + package_config 3.0.0
+#13 5.879 + package_info_plus 10.2.2
+#13 5.879 + package_info_plus_platform_interface 4.1.0
+#13 5.879 + path_provider_linux 2.2.3
+#13 5.879 + path_provider_platform_interface 2.1.3
+#13 5.879 + path_provider_windows 2.3.1
+#13 5.879 + petitparser 7.3.0
+#13 5.879 + platform 3.2.0
+#13 5.879 + plugin_platform_interface 2.1.8
+#13 5.879 + pub_semver 2.2.1
+#13 5.879 + record_use 1.1.1
+#13 5.879 + shared_preferences 2.5.6
+#13 5.879 + shared_preferences_android 2.5.5
+#13 5.879 + shared_preferences_foundation 2.6.2
+#13 5.879 + shared_preferences_linux 2.4.1
+#13 5.879 + shared_preferences_platform_interface 2.4.2
+#13 5.879 + shared_preferences_web 2.4.3
+#13 5.879 + shared_preferences_windows 2.4.1
+#13 5.879   test_api 0.7.14 (0.7.16 available)
+#13 5.879 + typed_data 1.4.0
+#13 5.879 + url_launcher 6.3.3
+#13 5.879 + url_launcher_android 6.3.35
+#13 5.879 + url_launcher_ios 6.4.2
+#13 5.879 + url_launcher_linux 3.2.3
+#13 5.879 + url_launcher_macos 3.2.6
+#13 5.879 + url_launcher_platform_interface 2.3.2
+#13 5.879 + url_launcher_web 2.4.3
+#13 5.879 + url_launcher_windows 3.1.7
+#13 5.879 + uuid 4.7.0
+#13 5.879   vector_math 2.4.3 (2.4.4 available)
+#13 5.879 + web 1.1.2
+#13 5.879 + win32 6.4.0
+#13 5.879 + xdg_directories 1.1.0
+#13 5.879 + xml 7.2.0
+#13 5.879 + yaml 3.1.4
+#13 5.879 These packages are no longer being depended on:
+#13 5.879 - cupertino_icons 1.0.9
+#13 5.879 - cupertino_ui 1.1.8
+#13 5.879 - material_ui 1.14.0
+#13 5.879 Changed 78 dependencies!
+#13 5.880 6 packages have newer versions incompatible with dependency constraints.
+#13 5.880 Try `flutter pub outdated` for more information.
+#13 6.112 Upgrading analysis_options.yaml to exclude build and platform directories.
+#13 DONE 7.7s
+
+#14 [app 6/7] COPY mobile/transport_app/lib lib/
+#14 DONE 0.1s
+
+#15 [app 7/7] RUN sed -i 's/<title>[^<]*<\/title>/<title>Vận chuyển<\/title>/; s/content="A new Flutter project."/content="App vận chuyển cho tài xế, khách hàng, quản lý"/; s/"transport_app"/"Vận chuyển"/g' web/index.html web/manifest.json     && flutter analyze --no-fatal-infos --no-fatal-warnings     && flutter build web --release --base-href /app/ --no-web-resources-cdn
+#15 1.276 Analyzing work...                                               
+#15 9.698 
+#15 9.700    info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart'. Try removing the import directive • lib/api.dart:2:8 • unnecessary_import
+#15 9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/labels.dart:1:1 • deprecated_member_use
+#15 9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/main.dart:1:1 • deprecated_member_use
+#15 9.700    info • 'GlobalMaterialLocalizations' is deprecated and shouldn't be used. Use GlobalMaterialLocalizations from package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/main.dart:39:38 • deprecated_member_use
+#15 9.700    info • 'GlobalCupertinoLocalizations' is deprecated and shouldn't be used. Use GlobalCupertinoLocalizations from package:cupertino_ui/cupertino_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/main.dart:39:113 • deprecated_member_use
+#15 9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/account.dart:3:1 • deprecated_member_use
+#15 9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/customer.dart:1:1 • deprecated_member_use
+#15 9.701   error • 'Thumb' isn't a function. Try correcting the name to match an existing function, or define a method or function named 'Thumb' • lib/screens/customer.dart:236:145 • invocation_of_non_function
+#15 9.701   error • The name 'Thumb' is defined in the libraries 'package:flutter/src/material/slider_theme.dart (via package:flutter/material.dart)' and 'package:transport_app/widgets.dart'. Try using 'as prefix' for one of the import directives, or hiding the name from all but one of the imports • lib/screens/customer.dart:236:145 • ambiguous_import
+#15 9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/driver.dart:5:1 • deprecated_member_use
+#15 9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/login.dart:2:1 • deprecated_member_use
+#15 9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/manager.dart:1:1 • deprecated_member_use
+#15 9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets.dart:3:1 • deprecated_member_use
+#15 9.702 
+#15 9.707 13 issues found. (ran in 8.4s)
+#15 ERROR: process "/bin/sh -c sed -i 's/<title>[^<]*<\\/title>/<title>Vận chuyển<\\/title>/; s/content=\"A new Flutter project.\"/content=\"App vận chuyển cho tài xế, khách hàng, quản lý\"/; s/\"transport_app\"/\"Vận chuyển\"/g' web/index.html web/manifest.json     && flutter analyze --no-fatal-infos --no-fatal-warnings     && flutter build web --release --base-href /app/ --no-web-resources-cdn" did not complete successfully: exit code: 1
+------
+ > [app 7/7] RUN sed -i 's/<title>[^<]*<\/title>/<title>Vận chuyển<\/title>/; s/content="A new Flutter project."/content="App vận chuyển cho tài xế, khách hàng, quản lý"/; s/"transport_app"/"Vận chuyển"/g' web/index.html web/manifest.json     && flutter analyze --no-fatal-infos --no-fatal-warnings     && flutter build web --release --base-href /app/ --no-web-resources-cdn:
+9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/account.dart:3:1 • deprecated_member_use
+9.700    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/customer.dart:1:1 • deprecated_member_use
+9.701   error • 'Thumb' isn't a function. Try correcting the name to match an existing function, or define a method or function named 'Thumb' • lib/screens/customer.dart:236:145 • invocation_of_non_function
+9.701   error • The name 'Thumb' is defined in the libraries 'package:flutter/src/material/slider_theme.dart (via package:flutter/material.dart)' and 'package:transport_app/widgets.dart'. Try using 'as prefix' for one of the import directives, or hiding the name from all but one of the imports • lib/screens/customer.dart:236:145 • ambiguous_import
+9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/driver.dart:5:1 • deprecated_member_use
+9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/login.dart:2:1 • deprecated_member_use
+9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/manager.dart:1:1 • deprecated_member_use
+9.701    info • 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement • lib/widgets.dart:3:1 • deprecated_member_use
+9.702 
+9.707 13 issues found. (ran in 8.4s)
+------
+Dockerfile:22
+--------------------
+  21 |     COPY mobile/transport_app/lib lib/
+  22 | >>> RUN sed -i 's/<title>[^<]*<\/title>/<title>Vận chuyển<\/title>/; s/content="A new Flutter project."/content="App vận chuyển cho tài xế, khách hàng, quản lý"/; s/"transport_app"/"Vận chuyển"/g' web/index.html web/manifest.json \
+  23 | >>>     && flutter analyze --no-fatal-infos --no-fatal-warnings \
+  24 | >>>     && flutter build web --release --base-href /app/ --no-web-resources-cdn
+  25 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sed -i 's/<title>[^<]*<\\/title>/<title>Vận chuyển<\\/title>/; s/content=\"A new Flutter project.\"/content=\"App vận chuyển cho tài xế, khách hàng, quản lý\"/; s/\"transport_app\"/\"Vận chuyển\"/g' web/index.html web/manifest.json     && flutter analyze --no-fatal-infos --no-fatal-warnings     && flutter build web --release --base-href /app/ --no-web-resources-cdn" did not complete successfully: exit code: 1

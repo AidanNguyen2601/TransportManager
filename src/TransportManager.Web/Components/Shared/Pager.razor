@@ -1,0 +1,17 @@
+@if (TotalPages > 1)
+{
+    <div class="pager">
+        <MudText Typo="Typo.caption" Class="muted">@Total bản ghi</MudText>
+        <MudPagination Count="TotalPages" Selected="Page" SelectedChanged="PageChanged" Size="Size.Small" />
+    </div>
+}
+else if (Total > 0)
+{
+    <div class="pager"><MudText Typo="Typo.caption" Class="muted">@Total bản ghi</MudText></div>
+}
+@code {
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int TotalPages { get; set; }
+    [Parameter] public int Total { get; set; }
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+}

@@ -1,0 +1,65 @@
+@page "/quotes/new"
+@page "/quotes/{Id:guid}/edit"
+@inherits AppPage
+@inject QuotationService Svc
+@inject RateService Rates
+@inject LocationService Loc
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="@(Id is null ? "Tạo báo giá" : "Sửa báo giá")" Crumb="Báo giá" />
+<MudPaper Outlined="true" Class="pa-4 mb-3"><MudGrid Spacing="2">
+    <MudItem xs="12" sm="6"><PartnerSelect Value="@(_m.CustomerId == Guid.Empty ? null : _m.CustomerId)" ValueChanged="v => _m.CustomerId = v ?? Guid.Empty" /></MudItem>
+    <MudItem xs="6" sm="3"><MudSelect T="TransportMode" Value="_m.Mode" ValueChanged="SetMode" Label="Phương thức" Variant="Variant.Outlined">@foreach (var s in Enum.GetValues<TransportMode>()) { <MudSelectItem Value="s">@SalesText.Mode(s)</MudSelectItem> }</MudSelect></MudItem>
+    <MudItem xs="6" sm="3"><MudSelect @bind-Value="_m.Direction" Label="Chiều hàng" Variant="Variant.Outlined" Disabled="!Intl">@foreach (var s in Intl ? new[] { TradeDirection.Export, TradeDirection.Import } : new[] { TradeDirection.Domestic }) { <MudSelectItem Value="s">@SalesText.Direction(s)</MudSelectItem> }</MudSelect></MudItem>
+    <MudItem xs="12" sm="6"><LocationSelect @bind-Value="_m.OriginId" Label="Nơi đi" /></MudItem>
+    <MudItem xs="12" sm="6"><LocationSelect @bind-Value="_m.DestinationId" Label="Nơi đến" /></MudItem>
+    <MudItem xs="12" sm="6"><MudTextField @bind-Value="_m.CargoDescription" Label="Hàng hoá" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="4" sm="2"><MudNumericField @bind-Value="_m.Packages" Label="Số kiện" Min="0" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="4" sm="2"><MudNumericField @bind-Value="_m.GrossKg" Label="kg" Min="0" Variant="Variant.Outlined" /></MudItem>
+    <MudItem xs="4" sm="2"><MudNumericField @bind-Value="_m.Cbm" Label="m³" Min="0" Variant="Variant.Outlined" /></MudItem>
+    @if (_m.Mode == TransportMode.SeaFcl)
+    {
+        <MudItem xs="6" sm="2"><MudNumericField @bind-Value="_m.Containers" Label="Số container" Min="1" Variant="Variant.Outlined" /></MudItem>
+        <MudItem xs="6" sm="2"><MudSelect T="string" @bind-Value="_m.ContainerType" Label="Loại container" Variant="Variant.Outlined">@foreach (var c in SalesText.ContainerTypes) { <MudSelectItem Value="c">@c</MudSelectItem> }</MudSelect></MudItem>
+    }
+    @if (_m.Mode == TransportMode.Ftl) { <MudItem xs="6" sm="3"><MudSelect T="string" @bind-Value="_vehicle" Label="Loại xe" Variant="Variant.Outlined" Clearable="true">@foreach (var c in FleetService.Types) { <MudSelectItem Value="c">@c</MudSelectItem> }</MudSelect></MudItem> }
+    @if (Intl) { <MudItem xs="6" sm="2"><MudSelect T="string" @bind-Value="_m.Incoterm" Label="Incoterm" Variant="Variant.Outlined" Clearable="true">@foreach (var s in SalesText.Incoterms) { <MudSelectItem Value="s">@s</MudSelectItem> }</MudSelect></MudItem> }
+    <MudItem xs="6" sm="3"><DateField Value="_m.ValidUntil" ValueChanged="d => _m.ValidUntil = d ?? Fmt.Today" Label="Hiệu lực đến" Clearable="false" /></MudItem>
+    <MudItem xs="6" sm="3"><MudNumericField @bind-Value="_m.TransitDays" Label="Thời gian vận chuyển (ngày)" Min="0" Variant="Variant.Outlined" /></MudItem>
+</MudGrid></MudPaper>
+<MudPaper Outlined="true" Class="pa-4">
+    <div class="toolbar"><b class="flex-grow-1">Các khoản phí</b><span class="muted">Khối lượng tính cước: <b>@Chargeable.Of(_m.Mode, _m.GrossKg, _m.Cbm, _m.Containers).ToString("#,0.###") @Chargeable.Unit(_m.Mode)</b></span>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.PriceCheck" OnClick="FromRates">Lấy theo bảng giá</MudButton><MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="() => _m.Lines.Add(new QuotationLine { VatRate = Intl ? 0 : 8 })">Thêm dòng</MudButton></div>
+    <MudSimpleTable Dense="true"><thead><tr><th style="min-width:260px">Diễn giải</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá</th><th>Tiền tệ</th><th>VAT %</th><th class="num">Thành tiền (đ)</th><th></th></tr></thead><tbody>
+    @foreach (var l in _m.Lines)
+    {
+        <tr @key="l"><td><MudTextField @bind-Value="l.Description" Margin="Margin.Dense" Variant="Variant.Text" /></td><td><MudNumericField @bind-Value="l.Quantity" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td><td><MudTextField @bind-Value="l.Unit" Margin="Margin.Dense" Variant="Variant.Text" /></td>
+            <td><MudNumericField @bind-Value="l.UnitPrice" Format="#,0.##" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td><td style="width:80px"><MudTextField T="string" Value="l.Currency" ValueChanged="c => SetCur(l, c)" MaxLength="3" Margin="Margin.Dense" Variant="Variant.Text" /></td><td style="width:80px"><MudNumericField @bind-Value="l.VatRate" HideSpinButtons="true" Margin="Margin.Dense" Variant="Variant.Text" /></td>
+            <td class="num">@l.AmountVnd.ToString("N0")@if (l.Currency != "VND") { <br /><small class="muted">tỷ giá @l.ExchangeRate.ToString("N0")</small> }</td><td><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => _m.Lines.Remove(l)" /></td></tr>
+    }
+    </tbody></MudSimpleTable>
+    <div class="d-flex justify-end mt-3"><div class="text-right"><div class="muted">Tổng gồm VAT</div><div class="big-num">@Fmt.Money(_m.Lines.Sum(l => l.AmountVnd + l.VatVnd))</div></div></div>
+    <MudTextField @bind-Value="_m.Terms" Label="Điều kiện báo giá" Lines="3" Variant="Variant.Outlined" Class="mt-2" />
+    <div class="d-flex justify-end mt-3" style="gap:8px"><MudButton Href="/quotes">Huỷ</MudButton><MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="Save">Lưu nháp</MudButton></div>
+</MudPaper>
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private Quotation _m = new() { ValidUntil = Fmt.Today.AddDays(14), ContainerType = "40HC", Terms = "Giá chưa gồm thuế nhập khẩu, phí lưu bãi và phí phát sinh ngoài phạm vi báo giá." };
+    private string? _vehicle; private Dictionary<string, decimal> _fx = [];
+    private bool Intl => SalesText.IsInternational(_m.Mode);
+    private void SetMode(TransportMode m) { _m.Mode = m; _m.Direction = !SalesText.IsInternational(m) ? TradeDirection.Domestic : _m.Direction == TradeDirection.Domestic ? TradeDirection.Export : _m.Direction; if (m == TransportMode.SeaFcl && _m.Containers == 0) _m.Containers = 1; }
+    private void SetCur(QuotationLine l, string c) { l.Currency = (c ?? "").ToUpperInvariant(); l.ExchangeRate = _fx.GetValueOrDefault(l.Currency, 1); }
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.SalesManage)) { Denied = true; return; }
+        _fx = await Loc.CurrentRatesAsync();
+        if (Id is { } id && await Load(() => Svc.GetAsync(id)) is { } d) _m = d.Quote;
+    }
+    private async Task FromRates()
+    {
+        var r = await Load(() => Rates.MatchAsync(RateSide.Sell, _m.CustomerId, _m.Mode, _m.OriginId, _m.DestinationId, _m.GrossKg, _m.Cbm, _m.Containers, _m.Mode == TransportMode.SeaFcl ? _m.ContainerType : _vehicle));
+        if (r is null) return;
+        if (r.Count == 0) { Snackbar.Add(_m.Mode == TransportMode.Ftl && _vehicle is null ? "Chọn loại xe để tra giá." : "Chưa có giá cho tuyến này. Thêm ở Bảng giá.", Severity.Warning); return; }
+        foreach (var x in r) _m.Lines.Add(new QuotationLine { ChargeCodeId = x.ChargeCodeId, Description = x.Description, Quantity = x.Quantity, Unit = x.Unit, UnitPrice = x.UnitPrice, Currency = x.Currency, ExchangeRate = x.ExchangeRate, VatRate = Intl ? 0 : 8 });
+    }
+    private async Task Save() { Guid id = default; if (await Run(async () => id = await Svc.SaveAsync(_m), "Đã lưu báo giá")) Nav.NavigateTo($"/quotes/{id}"); }
+}
