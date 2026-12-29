@@ -16,26 +16,20 @@
             @foreach (var d in _depts) { <MudSelectItem T="Guid?" Value="d.Id">@d.Name</MudSelectItem> }
         </MudSelect>
     </div>
-    <MudSimpleTable Dense="true" Hover="true">
-        <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Bộ phận / chức vụ</th><th>Vai trò</th><th>Đăng nhập gần nhất</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var u in _data?.Items ?? [])
-        {
-            <tr class="@(u.IsActive ? "" : "muted")">
-                <td><b>@u.FullName</b> @if (!u.IsActive) { <StatusChip Text="Đã khoá" Color="Color.Error" /> }<br /><small class="muted">@u.Email @u.Phone</small></td>
-                <td>@u.UserName<br /><small class="muted">@u.EmployeeCode</small></td>
-                <td>@u.DepartmentName<br /><small class="muted">@u.PositionName</small></td>
-                <td>@foreach (var r in u.Roles) { <MudChip T="string" Size="Size.Small">@r</MudChip> }</td>
-                <td class="nowrap">@Fmt.DT(u.LastLoginAt)</td>
-                <td class="nowrap">
-                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(u.Id)" />
-                    <MudTooltip Text="Đặt lại mật khẩu"><MudIconButton Icon="@Icons.Material.Outlined.LockReset" Size="Size.Small" OnClick="() => Reset(u)" /></MudTooltip>
-                </td>
-            </tr>
-        }
-        </tbody>
-    </MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="UserListItem" Id="users" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClass='u => u.IsActive ? null : "muted"' EmptyText="Không có nhân viên nào khớp bộ lọc.">
+        <Columns>
+            <Col Key="name" Title="Họ tên"><b>@context.FullName</b> @if (!context.IsActive) { <StatusChip Text="Đã khoá" Color="Color.Error" /> }<br /><small class="muted">@context.Email @context.Phone</small></Col>
+            <Col Key="user" Title="Tên đăng nhập">@context.UserName<br /><small class="muted">@context.EmployeeCode</small></Col>
+            <Col Key="dept" Title="Bộ phận / chức vụ">@context.DepartmentName<br /><small class="muted">@context.PositionName</small></Col>
+            <Col Key="roles" Title="Vai trò">@foreach (var r in context.Roles) { <MudChip T="string" Size="Size.Small">@r</MudChip> }</Col>
+            <Col Key="login" Title="Đăng nhập gần nhất" Class="nowrap">@Fmt.DT(context.LastLoginAt)</Col>
+            <Col Key="actions" Fixed="true" Class="nowrap">
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(context.Id)" aria-label="Sửa" />
+                <MudTooltip Text="Đặt lại mật khẩu"><MudIconButton Icon="@Icons.Material.Outlined.LockReset" Size="Size.Small" OnClick="() => Reset(context)" /></MudTooltip>
+                @if (Can(Permissions.AdminAudit)) { <MudTooltip Text="Nhật ký thao tác"><MudIconButton Icon="@Icons.Material.Outlined.History" Size="Size.Small" Href="@($"/admin/audit?user={Uri.EscapeDataString(context.UserName)}")" /></MudTooltip> }
+            </Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 
 <MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }">
@@ -63,6 +57,40 @@
                     }
                 </div>
             </MudItem>
+            <MudItem xs="12">
+                <MudExpansionPanels Outlined="true" Dense="true">
+                    <MudExpansionPanel Text="@($"Quyền riêng & phạm vi dữ liệu · {EffectivePerms.Count}/{Permissions.All.Count} quyền · {DataScopes.Name(EffectiveScope)}")">
+                        <MudSelect T="int" Value="_m.DataScope is { } ds ? (int)ds : -1" ValueChanged="v => _m.DataScope = v < 0 ? null : (DataScope)v" Label="Phạm vi dữ liệu kinh doanh" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                                   HelperText="Khách hàng, báo giá, đơn hàng, công nợ phải thu. Theo vai trò: lấy phạm vi rộng nhất của các vai trò.">
+                            <MudSelectItem T="int" Value="-1">Theo vai trò (@DataScopes.Name(RoleScope))</MudSelectItem>
+                            @foreach (var s in Enum.GetValues<DataScope>()) { <MudSelectItem T="int" Value="(int)s">@DataScopes.Name(s)</MudSelectItem> }
+                        </MudSelect>
+                        <MudText Typo="Typo.caption" Class="muted d-block mb-2">Cấp thêm: có quyền dù vai trò không có. Chặn: không có quyền dù vai trò có.</MudText>
+                        <table class="perm-table">
+                            @foreach (var g in Permissions.All.GroupBy(p => p.Group))
+                            {
+                                <tr><th colspan="3">@g.Key</th></tr>
+                                @foreach (var p in g)
+                                {
+                                    var code = p.Code;
+                                    var fromRole = RolePerms.Contains(code);
+                                    <tr class="@(EffectivePerms.Contains(code) ? "" : "muted")">
+                                        <td>@p.Name</td>
+                                        <td class="nowrap">@if (fromRole) { <small class="muted">có từ vai trò</small> }</td>
+                                        <td>
+                                            <MudToggleGroup T="string" Value="Override(code)" ValueChanged="v => SetOverride(code, v)" Size="Size.Small" Color="@(Override(code) == "deny" ? Color.Error : Color.Primary)">
+                                                <MudToggleItem Value="@("role")">Theo vai trò</MudToggleItem>
+                                                <MudToggleItem Value="@("grant")">Cấp thêm</MudToggleItem>
+                                                <MudToggleItem Value="@("deny")">Chặn</MudToggleItem>
+                                            </MudToggleGroup>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </table>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            </MudItem>
             <MudItem xs="12"><MudSwitch @bind-Value="_m.IsActive" Label="Đang hoạt động" Color="Color.Primary" /></MudItem>
         </MudGrid>
     </DialogContent>
@@ -79,7 +107,7 @@
     private List<RoleItem> _roles = [];
     private string? _search;
     private Guid? _dept;
-    private int _page = 1;
+    private int _page = 1, _size = 20;
     private UserEdit _m = new();
     private bool _open;
 
@@ -89,16 +117,30 @@
         _depts = await Catalog.DepartmentTreeAsync();
         _positions = await Catalog.PositionsAsync();
         _roles = await Roles.ListAsync();
+        _size = await PageSizeOf("users");
         await Reload();
     }
 
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _dept, _page));
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _dept, _page, _size));
 
     private async Task Edit(Guid? id)
     {
         _m = id is null ? new UserEdit { Password = "Matkhau@" + Random.Shared.Next(1000, 9999), RoleIds = [] }
                         : await Load(() => Svc.GetAsync(id.Value)) ?? new();
         _open = true;
+    }
+
+    // ---------- quyền riêng ----------
+    private HashSet<string> RolePerms => _roles.Where(r => _m.RoleIds.Contains(r.Id)).SelectMany(r => r.Permissions).ToHashSet();
+    private DataScope RoleScope => DataScopes.Widest(_roles.Where(r => _m.RoleIds.Contains(r.Id)).Select(r => r.DataScope));
+    private DataScope EffectiveScope => _m.DataScope ?? RoleScope;
+    private List<string> EffectivePerms => Permissions.Effective(RolePerms, _m.GrantedPermissions, _m.DeniedPermissions);
+    private string Override(string code) => _m.GrantedPermissions.Contains(code) ? "grant" : _m.DeniedPermissions.Contains(code) ? "deny" : "role";
+    private void SetOverride(string code, string v)
+    {
+        _m.GrantedPermissions.Remove(code); _m.DeniedPermissions.Remove(code);
+        if (v == "grant") _m.GrantedPermissions.Add(code);
+        if (v == "deny") _m.DeniedPermissions.Add(code);
     }
 
     private void ToggleRole(Guid id, bool on)

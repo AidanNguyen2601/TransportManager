@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -20,7 +21,7 @@ class Api {
   Api._();
   static final Api instance = Api._();
 
-  static const _offline = 'Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.';
+  static String get _offline => tr('Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.');
 
   /// Bản web nằm cùng máy chủ với API; bản Android nhập địa chỉ ở màn hình đăng nhập.
   String baseUrl = kIsWeb ? Uri.base.origin : 'http://192.168.1.10:8180';
@@ -65,9 +66,9 @@ class Api {
       final hadSession = token != null;
       await logout();
       if (hadSession) onUnauthorized?.call();
-      throw ApiException(message ?? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401);
+      throw ApiException(message ?? tr('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'), 401);
     }
-    if (r.statusCode >= 400) throw ApiException(message ?? 'Lỗi máy chủ (${r.statusCode}).', r.statusCode);
+    if (r.statusCode >= 400) throw ApiException(message ?? trf('Lỗi máy chủ ({0}).', [r.statusCode]), r.statusCode);
     return body;
   }
 
@@ -95,7 +96,7 @@ class Api {
   /// Ảnh cần đăng nhập (ảnh giao hàng, mã VietQR).
   Future<Uint8List> bytes(String url) async {
     final r = await _send(() => http.get(Uri.parse(url), headers: authHeaders));
-    if (r.statusCode >= 400) throw ApiException('Không tải được ảnh.', r.statusCode);
+    if (r.statusCode >= 400) throw ApiException(tr('Không tải được ảnh.'), r.statusCode);
     return r.bodyBytes;
   }
 
@@ -112,6 +113,17 @@ class Api {
     await p.setString('baseUrl', baseUrl);
     await p.setString('token', token!);
     await p.setString('user', jsonEncode(user));
+  }
+
+  /// Người dùng bấm Đăng xuất: báo máy chủ ghi nhật ký rồi xoá phiên trên máy.
+  /// Gọi thẳng (không qua _handle) và bỏ qua mọi lỗi: mất mạng hay token đã hết hạn vẫn đăng xuất được.
+  Future<void> signOut() async {
+    if (token != null) {
+      try {
+        await http.post(_uri('/auth/logout'), headers: authHeaders).timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+    await logout();
   }
 
   Future<void> logout() async {

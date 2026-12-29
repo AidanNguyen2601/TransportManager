@@ -1,8 +1,8 @@
-@page "/reports"
+@page "/reports/month"
 @inherits AppPage
 @inject ReportService Svc
 @if (Denied) { <AccessDenied /> return; }
-<PageTitle2 Title="Báo cáo vận chuyển" Subtitle="Tính theo đơn giao trong tháng. Doanh thu, chi phí chưa gồm VAT."><Actions><MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="() => Move(-1)" /><b>Tháng @_period.ToString("MM/yyyy")</b><MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="() => Move(1)" Disabled="@(_period >= new DateOnly(Fmt.Today.Year, Fmt.Today.Month, 1))" /></Actions></PageTitle2>
+<PageTitle2 Title="Tổng quan tháng" Crumb="Báo cáo" Subtitle="Tính theo đơn giao trong tháng. Doanh thu, chi phí chưa gồm VAT."><Actions><MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="() => Move(-1)" /><b>Tháng @_period.ToString("MM/yyyy")</b><MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="() => Move(1)" Disabled="@(_period >= new DateOnly(Fmt.Today.Year, Fmt.Today.Month, 1))" /></Actions></PageTitle2>
 @if (_r is null) { <MudProgressLinear Indeterminate /> return; }
 <div class="stat-row"><div class="stat stat-info"><b>@_r.Delivered</b><span>Đơn đã giao · @_r.Created đơn tạo mới</span></div><div class="stat @(_r.OnTimeRate >= 90 ? "stat-success" : "stat-warning")"><b>@(_r.OnTimeRate is { } o ? $"{o:0.#}%" : "—")</b><span>Đúng hẹn: @_r.OnTime / @_r.WithDue đơn có hẹn giao</span></div><div class="stat stat-info"><b>@Fmt.Money(_r.Revenue)</b><span>Doanh thu</span></div><div class="stat stat-warning"><b>@Fmt.Money(_r.Cost)</b><span>Chi phí</span></div><div class="stat @(_r.Margin >= 0 ? "stat-success" : "stat-error")"><b>@Fmt.Money(_r.Margin)</b><span>Lãi gộp @(_r.Revenue > 0 ? $"{_r.Margin * 100 / _r.Revenue:0.#}%" : "")</span></div></div>
 <MudGrid Spacing="3">

@@ -21,7 +21,7 @@ public sealed record PartnerOption(Guid Id, string Code, string Name, CarrierKin
     public override string ToString() => $"{Code} · {Name}";
 }
 
-public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me)
+public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me, IDataScope scope)
 {
     public static string CarrierName(CarrierKind k) => k switch
     {
@@ -34,6 +34,7 @@ public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me)
         me.RequireAny(Permissions.PartnerManage, Permissions.SalesView, Permissions.OrderView, Permissions.FinanceView);
         await using var db = dbf.Create();
         var q = db.Set<Partner>().AsNoTracking();
+        q = await ScopedAsync(q, ct);
         if (customers == true) q = q.Where(x => x.IsCustomer);
         if (customers == false) q = q.Where(x => x.Carrier != CarrierKind.None);
         if (carrier is { } k) q = q.Where(x => x.Carrier == k);
@@ -50,7 +51,9 @@ public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me)
     {
         if (!me.IsStaff()) throw new ForbiddenException();
         await using var db = dbf.Create();
-        return await db.Set<Partner>().AsNoTracking().Where(x => x.IsActive && (customers ? x.IsCustomer : x.Carrier != CarrierKind.None))
+        var q = db.Set<Partner>().AsNoTracking().Where(x => x.IsActive && (customers ? x.IsCustomer : x.Carrier != CarrierKind.None));
+        if (customers) q = await ScopedAsync(q, ct);
+        return await q
             .OrderBy(x => x.Name).Select(x => new PartnerOption(x.Id, x.Code, x.Name, x.Carrier)).ToListAsync(ct);
     }
 
@@ -58,7 +61,14 @@ public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me)
     {
         me.RequireAny(Permissions.PartnerManage, Permissions.SalesView, Permissions.OrderView, Permissions.FinanceView);
         await using var db = dbf.Create();
-        return await db.Set<Partner>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đối tác");
+        return await (await ScopedAsync(db.Set<Partner>().AsNoTracking(), ct)).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("đối tác");
+    }
+
+    /// <summary>Phạm vi dữ liệu: khách hàng chỉ thấy khi mình (hoặc phòng ban) phụ trách; nhà cung cấp thuần thì ai cũng thấy.</summary>
+    private async Task<IQueryable<Partner>> ScopedAsync(IQueryable<Partner> q, CancellationToken ct)
+    {
+        var owners = (await scope.OwnersAsync(ct)).AsNullable();
+        return owners is null ? q : q.Where(x => !x.IsCustomer || owners.Contains(x.SalesUserId));
     }
 
     public async Task<Guid> SaveAsync(Partner m, CancellationToken ct = default)
@@ -72,11 +82,15 @@ public sealed class PartnerService(IAppDbFactory dbf, ICurrentUser me)
         await using var db = dbf.Create();
         var code = m.Code.Trim().ToUpperInvariant();
         if (await db.Set<Partner>().AnyAsync(x => x.Code == code && x.Id != m.Id, ct)) throw new ValidationException("Mã đã tồn tại.");
-        var e = await db.Set<Partner>().FirstOrDefaultAsync(x => x.Id == m.Id, ct);
-        if (e is null) { e = new Partner(); db.Set<Partner>().Add(e); }
+        var e = await (await ScopedAsync(db.Set<Partner>(), ct)).FirstOrDefaultAsync(x => x.Id == m.Id, ct);
+        if (e is null)
+        {
+            if (m.Id != Guid.Empty && await db.Set<Partner>().AnyAsync(x => x.Id == m.Id, ct)) throw new ForbiddenException("Khách hàng này không thuộc phạm vi bạn phụ trách.");
+            e = new Partner(); db.Set<Partner>().Add(e);
+        }
         e.Code = code; e.Name = m.Name.Trim(); e.IsCustomer = m.IsCustomer; e.Carrier = m.Carrier; e.TaxCode = TextUtil.Trim(m.TaxCode); e.CountryCode = m.CountryCode!.ToUpperInvariant();
         e.Address = TextUtil.Trim(m.Address); e.ContactName = TextUtil.Trim(m.ContactName); e.Phone = TextUtil.Trim(m.Phone); e.Email = TextUtil.Trim(m.Email);
-        e.BankAccount = TextUtil.Trim(m.BankAccount); e.CreditLimit = m.CreditLimit; e.PaymentTermDays = m.PaymentTermDays; e.SalesUserId = m.SalesUserId; e.Note = TextUtil.Trim(m.Note); e.IsActive = m.IsActive;
+        e.BankAccount = TextUtil.Trim(m.BankAccount); e.CreditLimit = m.CreditLimit; e.PaymentTermDays = m.PaymentTermDays; e.SalesUserId = m.SalesUserId ?? (m.IsCustomer ? me.UserId : null); e.Note = TextUtil.Trim(m.Note); e.IsActive = m.IsActive;
         await db.SaveChangesAsync(ct);
         return e.Id;
     }

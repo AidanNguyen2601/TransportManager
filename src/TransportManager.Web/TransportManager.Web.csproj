@@ -13,6 +13,10 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Hướng dẫn sử dụng: nhúng vào chương trình, trang /help đọc ra -->
+    <EmbeddedResource Include="Help\*.md" LogicalName="help/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\TransportManager.Infrastructure\TransportManager.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

@@ -299,3 +299,16 @@ public static class SalesModel
         });
     }
 }
+
+/// <summary>
+/// Phạm vi dữ liệu kinh doanh: đơn, báo giá thuộc phạm vi khi người phụ trách đơn / báo giá hoặc người phụ trách khách hàng nằm trong danh sách.
+/// owners null: toàn công ty.
+/// </summary>
+public static class SalesScope
+{
+    public static IQueryable<TransportOrder> Orders(IQueryable<TransportOrder> q, List<Guid?>? owners) =>
+        owners is null ? q : q.Where(o => owners.Contains(o.SalesUserId) || owners.Contains(o.Customer!.SalesUserId));
+
+    public static IQueryable<Quotation> Quotes(IQueryable<Quotation> q, List<Guid?>? owners) =>
+        owners is null ? q : q.Where(x => owners.Contains(x.SalesUserId) || owners.Contains(x.Customer!.SalesUserId));
+}

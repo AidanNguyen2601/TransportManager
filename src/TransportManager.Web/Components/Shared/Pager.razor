@@ -1,17 +1,39 @@
-@if (TotalPages > 1)
+@* Thanh phân trang: tổng số bản ghi, chọn số dòng mỗi trang (khi có PageSizeChanged), chuyển trang *@
+@if (Total > 0)
 {
     <div class="pager">
-        <MudText Typo="Typo.caption" Class="muted">@Total bản ghi</MudText>
-        <MudPagination Count="TotalPages" Selected="Page" SelectedChanged="PageChanged" Size="Size.Small" />
+        <div class="pager-info">
+            <MudText Typo="Typo.caption" Class="muted">@Total.ToString("N0") bản ghi</MudText>
+            @if (PageSizeChanged.HasDelegate && Total > PageSizes[0])
+            {
+                <span class="pager-size">
+                    <MudText Typo="Typo.caption" Class="muted">Hiển thị</MudText>
+                    <MudSelect T="int" Value="PageSize" ValueChanged="PageSizeChanged" Dense="true" Margin="Margin.Dense" Variant="Variant.Text" Class="pager-select" AnchorOrigin="Origin.TopCenter">
+                        @foreach (var s in PageSizes) { <MudSelectItem T="int" Value="s">@s</MudSelectItem> }
+                    </MudSelect>
+                    <MudText Typo="Typo.caption" Class="muted">dòng / trang</MudText>
+                </span>
+            }
+        </div>
+        <div class="pager-right">
+            @Tools
+            @if (TotalPages > 1) { <MudPagination Count="TotalPages" Selected="Page" SelectedChanged="PageChanged" Size="Size.Small" /> }
+        </div>
     </div>
 }
-else if (Total > 0)
+else if (Tools is not null)
 {
-    <div class="pager"><MudText Typo="Typo.caption" Class="muted">@Total bản ghi</MudText></div>
+    <div class="pager"><span></span><div class="pager-right">@Tools</div></div>
 }
 @code {
+    public static readonly int[] DefaultSizes = [20, 50, 100];
     [Parameter] public int Page { get; set; }
     [Parameter] public int TotalPages { get; set; }
     [Parameter] public int Total { get; set; }
     [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public int PageSize { get; set; } = 20;
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+    [Parameter] public int[] PageSizes { get; set; } = DefaultSizes;
+    /// <summary>Nút thêm ở bên phải (ví dụ chọn cột của lưới).</summary>
+    [Parameter] public RenderFragment? Tools { get; set; }
 }

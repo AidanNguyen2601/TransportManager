@@ -1,0 +1,139 @@
+@page "/reports/custom/new"
+@page "/reports/custom/{Id:guid}/edit"
+@inherits AppPage
+@inject CustomReportService Svc
+@inject RoleService Roles
+@if (Denied) { <AccessDenied /> return; }
+<PageTitle2 Title="@(Id is null ? "Tạo báo cáo động" : "Sửa báo cáo động")" Crumb="Báo cáo › Thiết kế">
+    <Actions>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="/reports/custom">Danh sách</MudButton>
+        @if (Id is not null) { <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Delete" OnClick="Delete" Disabled="Busy">Xoá</MudButton> }
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="Preview" Disabled="Busy">Chạy thử</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="Save" Disabled="Busy">Lưu</MudButton>
+    </Actions>
+</PageTitle2>
+<MudGrid Spacing="3">
+    <MudItem xs="12" lg="8">
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="7"><MudTextField @bind-Value="_m.Name" Label="Tên báo cáo" Variant="Variant.Outlined" Required="true" /></MudItem>
+                <MudItem xs="12" sm="5"><MudTextField @bind-Value="_m.Group" Label="Nhóm" Variant="Variant.Outlined" HelperText="Dùng để xếp nhóm trong danh mục báo cáo" /></MudItem>
+                <MudItem xs="12"><MudTextField @bind-Value="_m.Description" Label="Mô tả" Variant="Variant.Outlined" /></MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string" Value="_m.Sql" ValueChanged="SqlChanged" Label="Câu lệnh SQL (SELECT)" Variant="Variant.Outlined" Lines="14" Class="sql-editor" Immediate="false" DebounceInterval="500"
+                                  HelperText="@SqlHelp" />
+                </MudItem>
+            </MudGrid>
+            @if (_m.Params.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Tham số</MudText>
+                <table class="perm-table">
+                    @foreach (var p in _m.Params.ToList())
+                    {
+                        var name = p.Name;
+                        <tr>
+                            <td><code>@@@name</code></td>
+                            <td><MudTextField T="string" Value="p.Label" ValueChanged="v => SetParam(name, v, null)" Label="Nhãn" Variant="Variant.Outlined" Margin="Margin.Dense" /></td>
+                            <td style="width:160px"><MudSelect T="string" Value="p.Type" ValueChanged="v => SetParam(name, null, v)" Label="Kiểu" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                @foreach (var (v, n) in CustomReportService.ParamTypes) { <MudSelectItem T="string" Value="v">@n</MudSelectItem> }</MudSelect></td>
+                        </tr>
+                    }
+                </table>
+            }
+            <MudText Typo="Typo.subtitle2" Class="mt-3">Ai được xem</MudText>
+            <MudText Typo="Typo.caption" Class="muted">Không chọn vai trò nào: mọi người có quyền xem báo cáo.</MudText>
+            <div class="checks">
+                @foreach (var r in _roles)
+                {
+                    <MudCheckBox T="bool" Value="_m.ViewRoleIds.Contains(r.Id)" ValueChanged="v => { if (v) _m.ViewRoleIds.Add(r.Id); else _m.ViewRoleIds.Remove(r.Id); }" Label="@r.Name" Dense="true" Color="Color.Primary" />
+                }
+            </div>
+            <MudSwitch @bind-Value="_m.IsActive" Label="Đang dùng (hiện trong danh mục báo cáo)" Color="Color.Primary" Class="mt-2" />
+        </MudPaper>
+        <MudPaper Outlined="true" Class="pa-4 mt-3">
+            <div class="d-flex align-center mb-2"><MudText Typo="Typo.subtitle2" Class="flex-grow-1">Kết quả chạy thử</MudText>
+                @if (_m.Params.Count > 0) { <div class="period-bar mb-0"><ParamInputs Params="_m.Params" Values="_values" /></div> }</div>
+            @if (_preview is null && !Busy) { <MudText Class="muted">Bấm "Chạy thử" để xem kết quả.</MudText> }
+            else { <ReportGrid Table="_preview" MaxRows="200" /> }
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" lg="4">
+        <MudPaper Outlined="true" Class="pa-3 datasets">
+            <MudText Typo="Typo.subtitle2" Class="mb-1">Bộ dữ liệu có thể dùng</MudText>
+            <MudText Typo="Typo.caption" Class="muted d-block mb-2">Chỉ đọc được các view trong schema report. Ngày giờ lưu theo UTC; hàm report.ngay_vn(), report.gio_vn(), report.hom_nay() đổi sang giờ Việt Nam.</MudText>
+            <MudExpansionPanels Dense="true" Outlined="true" MultiExpansion="true">
+                @foreach (var d in _datasets)
+                {
+                    <MudExpansionPanel Text="@d.Name">
+                        @if (d.Description is not null) { <MudText Typo="Typo.caption" Class="muted d-block mb-1">@d.Description</MudText> }
+                        @foreach (var (c, t) in d.Columns) { <div class="ds-col"><code>@c</code><small class="muted">@t</small></div> }
+                    </MudExpansionPanel>
+                }
+            </MudExpansionPanels>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private CustomReportEdit _m = new();
+    private List<RoleItem> _roles = [];
+    private IReadOnlyList<DatasetInfo> _datasets = [];
+    private ReportTable? _preview;
+    private readonly Dictionary<string, string?> _values = [];
+
+    private const string SqlHelp = "Tham số viết dạng @ten (ví dụ @tu_ngay, @den_ngay). Thêm cột sales_user_id để người bị giới hạn phạm vi dữ liệu cũng xem được (cột này tự ẩn).";
+
+    private const string Sample = """
+        -- Ví dụ: doanh thu theo khách hàng trong kỳ
+        SELECT d.doi_tac AS khach_hang,
+               count(DISTINCT d.so_don) AS so_don,
+               sum(d.so_tien_vnd) AS doanh_thu,
+               d.sales_user_id
+        FROM report.doanh_thu_chi_phi d
+        WHERE d.loai = 'Doanh thu' AND d.ngay BETWEEN @tu_ngay AND @den_ngay
+        GROUP BY d.doi_tac, d.sales_user_id
+        ORDER BY doanh_thu DESC
+        """;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Can(Permissions.ReportDesign)) { Denied = true; return; }
+        _roles = await Load(() => Roles.ListAsync()) ?? [];
+        _datasets = await Load(() => Svc.DatasetsAsync()) ?? [];
+        if (Id is { } id) _m = await Load(() => Svc.GetAsync(id)) ?? new();
+        else { _m = new CustomReportEdit { Sql = Sample }; _m.Params = CustomReportService.DetectParams(_m.Sql); }
+        ParamInputs.Defaults(_m.Params, _values);
+    }
+
+    private void SqlChanged(string? sql)
+    {
+        _m.Sql = sql ?? "";
+        _m.Params = CustomReportService.DetectParams(_m.Sql, _m.Params);
+        ParamInputs.Defaults(_m.Params, _values);
+    }
+
+    private void SetParam(string name, string? label, string? type)
+    {
+        var i = _m.Params.FindIndex(p => p.Name == name);
+        if (i < 0) return;
+        _m.Params[i] = _m.Params[i] with { Label = label ?? _m.Params[i].Label, Type = type ?? _m.Params[i].Type };
+        if (type is not null) { _values.Remove(name); ParamInputs.Defaults(_m.Params, _values); }
+    }
+
+    private async Task Preview()
+    {
+        _preview = null;
+        _preview = await Load(() => Svc.PreviewAsync(_m.Sql, _m.Params, _values));
+    }
+
+    private async Task Save()
+    {
+        Guid id = default;
+        if (await Run(async () => id = await Svc.SaveAsync(_m), "Đã lưu báo cáo") && Id is null) Nav.NavigateTo($"/reports/custom/{id}/edit");
+    }
+
+    private async Task Delete()
+    {
+        if (Id is { } id && await Confirm($"Xoá báo cáo \"{_m.Name}\"?", "Xoá") && await Run(() => Svc.DeleteAsync(id), "Đã xoá")) Nav.NavigateTo("/reports/custom");
+    }
+}

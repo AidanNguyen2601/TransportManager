@@ -1,0 +1,21 @@
+@page "/help"
+@page "/help/{Slug}"
+@inherits AppPage
+<PageTitle2 Title="Hướng dẫn sử dụng" Subtitle="Kịch bản nghiệp vụ từ đầu đến cuối và hướng dẫn theo vai trò. Dùng tài khoản dùng thử để làm theo." />
+<div class="help-layout">
+    <nav class="help-toc">
+        @foreach (var d in HelpDocs.All)
+        {
+            <a href="@($"/help/{d.Slug}")" class="@(d == _doc ? "active" : "")">@d.Title</a>
+        }
+    </nav>
+    <MudPaper Outlined="true" Class="pa-5 help-content md no-i18n">
+        @if (_doc is null) { <Empty Text="Chưa có bài hướng dẫn." /> }
+        else { @((MarkupString)_doc.Html) }
+    </MudPaper>
+</div>
+@code {
+    [Parameter] public string? Slug { get; set; }
+    private HelpDocs.Doc? _doc;
+    protected override void OnParametersSet() => _doc = HelpDocs.Find(Slug);
+}

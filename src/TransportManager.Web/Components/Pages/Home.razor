@@ -1,71 +1,161 @@
 @page "/"
 @inherits AppPage
-@inject IEnumerable<IDashboardContributor> Parts
-@inject ReportService Reports
-@inject OrderService Orders
+@inject PreferenceService PrefService
+@inject StandardReportService StdReports
+@inject CustomReportService CustomReports
 
-<PageTitle2 Title="@($"Xin chào, {Me.FullName}")" Subtitle="@($"Hôm nay {Fmt.NowLocal:dddd, dd/MM/yyyy}")" />
-@if (_snap is not null)
-{
-    <div class="stat-row">
-        <div class="stat stat-info"><b>@_snap.Running</b><span>Chuyến đang chạy</span></div>
-        <div class="stat stat-success"><b>@_snap.DeliveredToday</b><span>Đơn giao trong ngày</span></div>
-        <div class="stat @(_snap.Late > 0 ? "stat-error" : "stat-success")"><b>@_snap.Late</b><span>Đơn trễ hẹn</span></div>
-        @if (_snap.MonthRevenue is { } r) { <div class="stat stat-info"><b>@Fmt.Money(r)</b><span>Doanh thu đơn giao tháng này</span></div> }
-        @if (_snap.MonthMargin is { } m) { <div class="stat @(m >= 0 ? "stat-success" : "stat-error")"><b>@Fmt.Money(m)</b><span>Lãi gộp tháng này</span></div> }
-        @if (_snap.OnTimeRate is { } o) { <div class="stat @(o >= 90 ? "stat-success" : "stat-warning")"><b>@o.ToString("0.#")%</b><span>Giao đúng hẹn tháng này</span></div> }
-        @if (_snap.Receivable is { } ar) { <div class="stat @(_snap.Overdue > 0 ? "stat-warning" : "stat-info")"><b>@Fmt.Money(ar)</b><span>Phải thu, quá hạn @Fmt.Money(_snap.Overdue ?? 0)</span></div> }
-    </div>
-}
-<MudGrid>
-    <MudItem xs="12" md="@(Can(Permissions.OrderView) ? 6 : 12)">
-        <MudPaper Class="pa-4" Outlined="true">
-            <MudText Typo="Typo.h6" Class="mb-2">Việc cần xử lý</MudText>
-            @if (_items is null) { <MudProgressLinear Indeterminate /> }
-            else if (_items.Count == 0) { <Empty Text="Không có việc nào." /> }
-            else
-            {
-                <div class="todo-grid">
-                    @foreach (var i in _items.OrderByDescending(i => i.Count > 0 && i.Severity != "info").ThenByDescending(i => i.Count))
-                    {
-                        <a class="@($"todo todo-{i.Severity} {(i.Count == 0 ? "todo-zero" : "")}")" href="@i.Link"><span class="todo-count">@i.Count</span><span class="todo-label">@i.Label</span></a>
-                    }
-                </div>
-            }
-        </MudPaper>
-    </MudItem>
-    @if (Can(Permissions.OrderView))
+<PageTitle2 Title="@($"Xin chào, {Me.FullName}")" Subtitle="@($"Hôm nay {Fmt.NowLocal:dddd, dd/MM/yyyy}")">
+    <Actions>
+        @if (_editing)
+        {
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenAdd">Thêm widget</MudButton>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="ResetAsync">Về mặc định</MudButton>
+            @if (Can(Permissions.Setup)) { <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Business" OnClick="SetCompanyAsync">Đặt làm mặc định công ty</MudButton> }
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Check" OnClick="DoneAsync">Xong</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.DashboardCustomize" OnClick="() => _editing = true">Tuỳ chỉnh</MudButton>
+        }
+    </Actions>
+</PageTitle2>
+@if (_editing) { <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">Kéo thả khung để đổi vị trí. Chọn độ rộng, đổi tiêu đề hoặc xoá từng widget. Bấm "Xong" để lưu.</MudAlert> }
+@if (_layout is null) { <MudProgressLinear Indeterminate /> return; }
+@if (_layout.Widgets.Count == 0) { <Empty Text="Trang tổng quan trống. Bấm Tuỳ chỉnh › Thêm widget." /> }
+<MudGrid Spacing="3">
+    @foreach (var w in _layout.Widgets)
     {
-        <MudItem xs="12" md="6">
-            <MudPaper Class="pa-4" Outlined="true">
-                <div class="d-flex mb-2"><MudText Typo="Typo.h6" Class="flex-grow-1">Đơn đang vận chuyển</MudText><MudLink Href="/orders?status=InTransit">Xem tất cả</MudLink></div>
-                @if (_running.Count == 0) { <Empty Text="Chưa có đơn nào đang chạy." /> }
-                @foreach (var o in _running)
+        var id = w.Id;
+        <MudItem xs="12" md="@w.Size" @key="id">
+            <div class="@($"widget {(_editing ? "widget-edit" : "")} {(_dragOver == id && _drag != id ? "drag-over" : "")}")" draggable="@(_editing ? "true" : "false")" data-dnd="@id"
+                 @ondragstart="() => _drag = id" @ondragenter="() => _dragOver = id" @ondragover:preventDefault="true" @ondrop="() => Drop(id)" @ondragend="() => { _drag = null; _dragOver = null; }">
+                @if (w.Type != DashboardWidgets.Kpi || _editing)
                 {
-                    <a class="row-link" href="@($"/orders/{o.Id}")">
-                        <MudIcon Icon="@L.ModeIcon(o.Mode)" Color="Color.Primary" />
-                        <div class="flex-grow-1"><b>@o.Code</b> · @o.CustomerName<br /><small class="muted">@o.From → @o.To</small></div>
-                        <small class="@(o.Late ? "text-error" : "muted") nowrap">@(o.Late ? "Trễ hẹn " : "Hẹn ")@Fmt.T2(o.DeliveryDue)</small>
-                    </a>
+                    <div class="widget-head">
+                        @if (_editing)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Class="drag-handle" />
+                            <MudTextField T="string" Value="@(w.Title ?? Title(w))" ValueChanged="v => w.Title = string.IsNullOrWhiteSpace(v) || v == Title(w) ? null : v.Trim()" Variant="Variant.Text" Margin="Margin.Dense" Class="widget-title-edit" />
+                            <MudSelect T="int" Value="w.Size" ValueChanged="v => w.Size = v" Dense="true" Variant="Variant.Text" Margin="Margin.Dense" Class="widget-size">
+                                @foreach (var (v, n) in DashboardWidgets.Sizes) { <MudSelectItem T="int" Value="v">@n</MudSelectItem> }
+                            </MudSelect>
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => _layout.Widgets.Remove(w)" aria-label="Xoá widget" />
+                        }
+                        else { <MudText Typo="Typo.h6" Class="flex-grow-1">@(w.Title ?? Title(w))</MudText> }
+                    </div>
                 }
-            </MudPaper>
+                <DashboardWidget W="w" Editing="_editing" NoteChanged="v => w.Param = v" />
+            </div>
         </MudItem>
     }
 </MudGrid>
+
+<MudDialog @bind-Visible="_adding" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }">
+    <TitleContent>Thêm widget</TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Widget dựng sẵn</MudText>
+        <div class="report-cards mb-4">
+            @foreach (var o in DashboardWidgets.Builtins(Me))
+            {
+                <a class="report-card" @onclick="() => Add(o.Type, null, o.Size)" @onclick:preventDefault="true" href="#"><MudIcon Icon="@o.Icon" Color="Color.Primary" /><span><b>@o.Title</b><small>@o.Description</small></span></a>
+            }
+        </div>
+        @if (_std.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-2">Báo cáo chuẩn (tháng này)</MudText>
+            <div class="report-cards mb-4">
+                @foreach (var r in _std)
+                {
+                    <a class="report-card" @onclick="() => Add(DashboardWidgets.Report, r.Code, 6)" @onclick:preventDefault="true" href="#"><MudIcon Icon="@Icons.Material.Outlined.TableChart" Color="Color.Primary" /><span><b>@r.Name</b><small>@r.Group</small></span></a>
+                }
+            </div>
+        }
+        @if (_custom.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-2">Báo cáo động</MudText>
+            <div class="report-cards">
+                @foreach (var r in _custom.Where(c => c.IsActive))
+                {
+                    <a class="report-card" @onclick="() => Add(DashboardWidgets.Custom, r.Id.ToString(), 6)" @onclick:preventDefault="true" href="#"><MudIcon Icon="@Icons.Material.Outlined.QueryStats" Color="Color.Secondary" /><span><b>@r.Name</b><small>@r.Group</small></span></a>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions><MudButton OnClick="() => _adding = false">Đóng</MudButton></DialogActions>
+</MudDialog>
 @code {
-    private List<DashboardItem>? _items;
-    private ManagerSnapshot? _snap;
-    private IReadOnlyList<OrderListItem> _running = [];
+    private DashLayout? _layout;
+    private bool _editing, _adding;
+    private string? _drag, _dragOver;
+    private IReadOnlyList<ReportDef> _std = [];
+    private List<CustomReportItem> _custom = [];
 
     protected override async Task OnInitializedAsync()
     {
-        if (Can(Permissions.DispatchView) || Can(Permissions.ReportView)) _snap = await Load(() => Reports.SnapshotAsync());
-        if (Can(Permissions.OrderView)) _running = (await Load(() => Orders.ListAsync(null, OrderStatus.InTransit, false, null, null, null, false, 1, 8)))?.Items.ToList() ?? [];
-        var items = new List<DashboardItem>();
-        foreach (var p in Parts)
-        {
-            try { items.AddRange(await p.GetAsync(default)); } catch { /* một phân hệ lỗi không làm hỏng trang chủ */ }
-        }
-        _items = items;
+        _std = StdReports.Available();
+        _custom = await Load(() => CustomReports.ListAsync()) ?? [];
+        _layout = await Prefs.GetAsync<DashLayout>(DashboardWidgets.Key) ?? await CompanyAsync() ?? DashboardWidgets.Default(Me);
+        Clean(_layout);
     }
+
+    private async Task<DashLayout?> CompanyAsync()
+    {
+        var raw = await Load(() => PrefService.GetCompanyAsync(DashboardWidgets.Key));
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        try { return System.Text.Json.JsonSerializer.Deserialize<DashLayout>(raw, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)); }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
+    /// <summary>Bỏ widget người dùng không còn quyền (bố cục công ty dùng chung cho nhiều vai trò).</summary>
+    private void Clean(DashLayout l)
+    {
+        var builtins = DashboardWidgets.Builtins(Me).Select(o => o.Type).ToHashSet();
+        l.Widgets.RemoveAll(w => w.Type switch
+        {
+            DashboardWidgets.Report => !_std.Any(r => r.Code == w.Param),
+            DashboardWidgets.Custom => !_custom.Any(r => r.Id.ToString() == w.Param),
+            _ => !builtins.Contains(w.Type)
+        });
+        foreach (var w in l.Widgets) if (!DashboardWidgets.Sizes.Any(s => s.Value == w.Size)) w.Size = 6;
+    }
+
+    private string Title(DashWidget w) => DashboardWidgets.DefaultTitle(w, p =>
+        w.Type == DashboardWidgets.Report ? _std.FirstOrDefault(r => r.Code == p)?.Name : _custom.FirstOrDefault(r => r.Id.ToString() == p)?.Name);
+
+    private void OpenAdd() => _adding = true;
+
+    private void Add(string type, string? param, int size)
+    {
+        _layout!.Widgets.Insert(0, new DashWidget { Type = type, Param = param, Size = size });
+        _adding = false;
+    }
+
+    private void Drop(string target)
+    {
+        var from = _drag; _drag = null; _dragOver = null;
+        if (!_editing || from is null || from == target || _layout is null) return;
+        // kéo về sau: đặt sau widget đích; kéo về trước: đặt trước widget đích
+        var to = _layout.Widgets.FindIndex(x => x.Id == target);
+        var w = _layout.Widgets.FirstOrDefault(x => x.Id == from);
+        if (w is null || to < 0) return;
+        _layout.Widgets.Remove(w);
+        _layout.Widgets.Insert(Math.Min(to, _layout.Widgets.Count), w);
+    }
+
+    private async Task DoneAsync()
+    {
+        await Prefs.SetAsync(DashboardWidgets.Key, _layout);
+        _editing = false;
+        Snackbar.Add("Đã lưu trang tổng quan.", Severity.Success);
+    }
+
+    private async Task ResetAsync()
+    {
+        await Prefs.SetAsync<DashLayout>(DashboardWidgets.Key, null);
+        _layout = await CompanyAsync() ?? DashboardWidgets.Default(Me);
+        Clean(_layout);
+    }
+
+    private Task SetCompanyAsync() => Run(() => PrefService.SetCompanyAsync(DashboardWidgets.Key, System.Text.Json.JsonSerializer.Serialize(_layout, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))),
+        "Đã đặt làm trang tổng quan mặc định của công ty (người chưa tự tuỳ chỉnh sẽ thấy bố cục này).");
 }

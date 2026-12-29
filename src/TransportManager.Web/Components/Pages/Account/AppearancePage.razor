@@ -1,0 +1,142 @@
+@page "/settings/appearance"
+@inherits AppPage
+@implements IDisposable
+<PageTitle2 Title="Giao diện" Subtitle="Vị trí menu, màu chủ đạo, font chữ, sáng tối. Thay đổi hiện ngay để xem thử, bấm Lưu để giữ lại.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.RestartAlt" OnClick="ResetAsync" Disabled="Busy">Về mặc định</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="SaveAsync" Disabled="Busy">Lưu</MudButton>
+    </Actions>
+</PageTitle2>
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Outlined="true" Class="pa-4 d-flex flex-column gap-4">
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-2">Vị trí menu chính</MudText>
+                <div class="layout-choices">
+                    @foreach (var (v, name) in Appearance.Menus)
+                    {
+                        <button type="button" class="@($"layout-choice {(_a.Menu == v ? "selected" : "")}")" @onclick="() => Set(a => a.Menu = v)" aria-pressed="@(_a.Menu == v)">
+                            <span class="@($"layout-mock mock-{v}")"><i class="mock-bar"></i><i class="mock-nav"></i><i class="mock-body"></i></span>
+                            <span>@name</span>
+                        </button>
+                    }
+                </div>
+            </div>
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Ngôn ngữ</MudText>
+                <MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small">
+                    <MudButton Variant="@(Lang == "vi" ? Variant.Filled : Variant.Outlined)" OnClick="@(() => SetLangAsync("vi"))">Tiếng Việt</MudButton>
+                    <MudButton Variant="@(Lang == "en" ? Variant.Filled : Variant.Outlined)" OnClick="@(() => SetLangAsync("en"))">English</MudButton>
+                </MudButtonGroup>
+            </div>
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Sáng / tối</MudText>
+                <MudRadioGroup T="string" Value="_a.Mode" ValueChanged="v => Set(a => a.Mode = v)">
+                    @foreach (var (v, name) in Appearance.Modes) { <MudRadio T="string" Value="v" Color="Color.Primary">@name</MudRadio> }
+                </MudRadioGroup>
+            </div>
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-2">Màu chủ đạo</MudText>
+                <div class="swatches">
+                    @foreach (var (v, name) in Appearance.Colors)
+                    {
+                        <MudTooltip Text="@name">
+                            <button type="button" class="@($"swatch {(Same(_a.Primary, v) ? "selected" : "")}")" style="@($"background:{v}")" @onclick="() => Set(a => a.Primary = v)" aria-label="@name"></button>
+                        </MudTooltip>
+                    }
+                    <label class="swatch-custom">
+                        <input type="color" value="@_a.Primary" @onchange="e => Set(a => a.Primary = e.Value?.ToString() ?? a.Primary)" aria-label="Màu tự chọn" />
+                        <span>Màu khác</span>
+                    </label>
+                </div>
+            </div>
+            <MudSelect T="string" Value="_a.Font" ValueChanged="v => Set(a => a.Font = v)" Label="Font chữ" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var (v, name) in Appearance.Fonts) { <MudSelectItem T="string" Value="v"><span style="@($"font-family:'{v}'")">@name</span></MudSelectItem> }
+            </MudSelect>
+            <div>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Cỡ chữ</MudText>
+                <MudRadioGroup T="int" Value="_a.FontSize" ValueChanged="v => Set(a => a.FontSize = v)">
+                    @foreach (var (v, name) in Appearance.Sizes) { <MudRadio T="int" Value="v" Color="Color.Primary">@name</MudRadio> }
+                </MudRadioGroup>
+            </div>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="6">
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.subtitle2" Class="mb-2">Xem thử</MudText>
+            <div class="d-flex gap-2 flex-wrap mb-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary">Nút chính</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary">Nút phụ</MudButton>
+                <MudChip T="string" Color="Color.Primary" Size="Size.Small">Đang vận chuyển</MudChip>
+                <MudChip T="string" Color="Color.Success" Size="Size.Small">Đã giao</MudChip>
+            </div>
+            <MudTextField T="string" Label="Ô nhập" Variant="Variant.Outlined" Margin="Margin.Dense" Placeholder="Số đơn, khách hàng..." />
+            <MudText Class="mt-3">Đơn <b>DH-2612-0042</b> giao lúc 14:30 ngày 29/12/2026. <MudLink Href="#">Liên kết mẫu</MudLink></MudText>
+            <MudText Typo="Typo.body2" Class="muted">Chữ phụ, ghi chú nhỏ.</MudText>
+        </MudPaper>
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.subtitle2" Class="mb-2">Phím tắt</MudText>
+            <table class="shortcuts">
+                @foreach (var s in NavMenu.Shortcuts) { <tr><td><kbd>@s.Keys</kbd></td><td>@s.What</td></tr> }
+            </table>
+            <MudText Typo="Typo.body2" Class="muted mt-2">Ở menu bên trái/phải: bấm tiêu đề nhóm để thu gọn hoặc mở rộng từng nhóm. Trạng thái menu được nhớ cho lần sau.</MudText>
+        </MudPaper>
+        @if (Can(Permissions.Setup))
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.subtitle2">Mặc định cho công ty</MudText>
+                <MudText Typo="Typo.body2" Class="muted mb-3">Người chưa tự cấu hình sẽ dùng giao diện này. Không ảnh hưởng người đã lưu cấu hình riêng.</MudText>
+                <div class="d-flex gap-2 flex-wrap">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Business" OnClick="SetCompanyAsync" Disabled="Busy">Đặt giao diện đang chọn làm mặc định</MudButton>
+                    @if (_hasCompany) { <MudButton Variant="Variant.Text" OnClick="ClearCompanyAsync" Disabled="Busy">Bỏ mặc định công ty</MudButton> }
+                </div>
+            </MudPaper>
+        }
+    </MudItem>
+</MudGrid>
+@code {
+    private Appearance _a = new();
+    private Appearance _saved = new();
+    private bool _hasCompany;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Prefs.LoadAsync();
+        _saved = Prefs.Appearance.Clone();
+        _a = _saved.Clone();
+        _hasCompany = Prefs.CompanyDefault is not null;
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private void Set(Action<Appearance> change)
+    {
+        change(_a);
+        _a.Normalize();
+        Prefs.Preview(_a);
+    }
+
+    private static string Lang => TransportManager.Web.Api.Languages.Current;
+
+    /// <summary>Đổi ngôn ngữ cần tải lại trang: lưu luôn giao diện đang chọn rồi chuyển qua /culture.</summary>
+    private async Task SetLangAsync(string lang)
+    {
+        if (lang == Lang) return;
+        _a.Lang = lang;
+        if (await Run(() => Prefs.SaveAppearanceAsync(_a))) Nav.NavigateTo($"/culture?c={lang}&r=/settings/appearance", forceLoad: true);
+    }
+
+    private Task SaveAsync() => Run(async () => { await Prefs.SaveAppearanceAsync(_a); _saved = _a.Clone(); }, "Đã lưu giao diện.");
+
+    private Task ResetAsync() => Run(async () => { _a = await Prefs.ResetAppearanceAsync(); _saved = _a.Clone(); }, "Đã về giao diện mặc định.");
+
+    private Task SetCompanyAsync() => Run(async () => { await Prefs.SetCompanyDefaultAsync(_a); _hasCompany = true; }, "Đã đặt làm giao diện mặc định của công ty.");
+
+    private Task ClearCompanyAsync() => Run(async () => { await Prefs.SetCompanyDefaultAsync(null); _hasCompany = false; }, "Đã bỏ giao diện mặc định của công ty.");
+
+    // Rời trang mà chưa lưu: trả lại giao diện đã lưu (trừ khi giao diện vừa được lưu ở chỗ khác, ví dụ phím Alt + T)
+    public void Dispose() { if (!Differs(Prefs.Appearance, _a) && Differs(_a, _saved)) Prefs.Preview(_saved); }
+
+    private static bool Differs(Appearance x, Appearance y) =>
+        x.Menu != y.Menu || !Same(x.Primary, y.Primary) || x.Font != y.Font || x.FontSize != y.FontSize || x.Mode != y.Mode;
+}

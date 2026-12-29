@@ -16,29 +16,17 @@
         </MudSelect>
         <MudSwitch T="bool" Value="_late" ValueChanged="v => { _late = v; return First(); }" Label="Chỉ đơn trễ hẹn" Color="Color.Error" />
     </div>
-    @if (_data is null) { <MudProgressLinear Indeterminate /> }
-    else if (_data.Items.Count == 0) { <Empty Text="Không có đơn nào khớp bộ lọc." /> }
-    else
-    {
-        <MudSimpleTable Dense="true" Hover="true" Class="clickable">
-            <thead><tr><th>Đơn hàng</th><th>Khách hàng</th><th>Phương thức</th><th>Tuyến</th><th class="num">Kiện / kg / m³</th><th>Hẹn giao</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-            @foreach (var o in _data.Items)
-            {
-                <tr @onclick='() => Nav.NavigateTo($"/orders/{o.Id}")'>
-                    <td class="nowrap"><b>@o.Code</b>@if (o.FromCustomerApp) { <MudTooltip Text="Khách tạo từ app"><MudIcon Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" /></MudTooltip> }<br /><small class="muted">@Fmt.D(o.CreatedAt)</small></td>
-                    <td>@o.CustomerName</td>
-                    <td class="nowrap"><MudIcon Icon="@L.ModeIcon(o.Mode)" Size="Size.Small" /> @SalesText.Mode(o.Mode)<br /><small class="muted">@SalesText.Direction(o.Direction)</small></td>
-                    <td>@o.From<br /><small class="muted">→ @o.To</small></td>
-                    <td class="num nowrap">@o.Packages / @o.GrossKg.ToString("N0") / @o.Cbm.ToString("0.##")</td>
-                    <td class="nowrap @(o.Late ? "text-error" : "")">@(o.DeliveredAt is null ? Fmt.T2(o.DeliveryDue) : "Giao " + Fmt.T2(o.DeliveredAt))@if (o.Late) { <br /><small>Trễ hẹn</small> }</td>
-                    <td><StatusChip Value="L.Of(o.Status)" /></td>
-                </tr>
-            }
-            </tbody>
-        </MudSimpleTable>
-        <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" />
-    }
+    <DataTable T="OrderListItem" Id="orders" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClick='o => Nav.NavigateTo($"/orders/{o.Id}")' EmptyText="Không có đơn nào khớp bộ lọc.">
+        <Columns>
+            <Col Key="code" Title="Đơn hàng" Class="nowrap"><b>@context.Code</b>@if (context.FromCustomerApp) { <MudTooltip Text="Khách tạo từ app"><MudIcon Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" /></MudTooltip> }<br /><small class="muted">@Fmt.D(context.CreatedAt)</small></Col>
+            <Col Key="customer" Title="Khách hàng">@context.CustomerName</Col>
+            <Col Key="mode" Title="Phương thức" Class="nowrap"><MudIcon Icon="@L.ModeIcon(context.Mode)" Size="Size.Small" /> @SalesText.Mode(context.Mode)<br /><small class="muted">@SalesText.Direction(context.Direction)</small></Col>
+            <Col Key="route" Title="Tuyến">@context.From<br /><small class="muted">→ @context.To</small></Col>
+            <Col Key="cargo" Title="Kiện / kg / m³" Class="num nowrap">@context.Packages / @context.GrossKg.ToString("N0") / @context.Cbm.ToString("0.##")</Col>
+            <Col Key="due" Title="Hẹn giao" Class="nowrap"><span class="@(context.Late ? "text-error" : "")">@(context.DeliveredAt is null ? Fmt.T2(context.DeliveryDue) : "Giao " + Fmt.T2(context.DeliveredAt))@if (context.Late) { <br /><small>Trễ hẹn</small> }</span></Col>
+            <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" /></Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 @code {
     [SupplyParameterFromQuery(Name = "status")] public string? StatusQ { get; set; }
@@ -49,13 +37,14 @@
     private OrderStatus? _status;
     private TransportMode? _mode;
     private bool _late;
-    private int _page = 1;
-    protected override Task OnInitializedAsync()
+    private int _page = 1, _size = 20;
+    protected override async Task OnInitializedAsync()
     {
-        if (!Can(Permissions.OrderView)) { Denied = true; return Task.CompletedTask; }
+        if (!Can(Permissions.OrderView)) { Denied = true; return; }
         _status = Enum.TryParse<OrderStatus>(StatusQ, out var s) ? s : null; _late = LateQ == "true";
-        return Reload();
+        _size = await PageSizeOf("orders");
+        await Reload();
     }
     private Task First() { _page = 1; return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, false, _mode, null, Guid.TryParse(CustomerQ, out var c) ? c : null, _late, _page));
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, false, _mode, null, Guid.TryParse(CustomerQ, out var c) ? c : null, _late, _page, _size));
 }

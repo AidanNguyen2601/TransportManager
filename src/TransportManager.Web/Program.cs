@@ -102,6 +102,7 @@ builder.Services.AddMudServices(c =>
     c.SnackbarConfiguration.VisibleStateDuration = 4000;
 });
 builder.Services.AddScoped<UiState>();
+builder.Services.AddScoped<UiPrefs>();
 
 // ---------- API ----------
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -126,6 +127,8 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<DataSeeder>().RunAsync();
 
 app.UseForwardedHeaders();
+// Ngôn ngữ giao diện: tiếng Việt (mặc định) hoặc tiếng Anh, lưu ở cookie. Ngày, số, tên thứ đổi theo; chữ giao diện dịch bằng wwwroot/i18n/en.json
+app.UseRequestLocalization(Languages.Options());
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);
@@ -152,6 +155,8 @@ app.MapGet("/app", (IWebHostEnvironment env, HttpContext ctx) => ctx.Request.Pat
 app.MapGet("/app/index.html", AppIndex).AllowAnonymous();
 app.MapOpenApi("/api/openapi/{documentName}.json");
 app.MapAccountEndpoints();
+app.MapReportEndpoints();
+app.MapLanguageEndpoint();
 app.MapApi();
 app.MapGet("/health", () => Results.Ok(new { status = "ok", time = DateTime.UtcNow }));
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

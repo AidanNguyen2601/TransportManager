@@ -9,31 +9,69 @@
 }
 <MudTabs Elevation="0" Outlined="true" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-3">
     <MudTabPanel Text="@($"Xe ({_vehicles.Count})")">
-        @if (_edit) { <div class="toolbar"><span class="flex-grow-1"></span><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditV(null)">Thêm xe</MudButton></div> }
-        <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Biển số</th><th>Loại</th><th class="num">Tải / thùng</th><th class="num">Km</th><th class="num">Tiêu hao / định mức</th><th>Đăng kiểm</th><th>Bảo hiểm</th><th>Bảo dưỡng tới</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-        @foreach (var r in _vehicles)
-        { <tr><td><b>@r.V.Plate</b><br /><small class="muted">@r.V.Brand @r.V.Year</small></td><td>@r.V.Type @if (r.V.IsReefer) { <MudIcon Icon="@Icons.Material.Outlined.AcUnit" Size="Size.Small" /> }</td><td class="num nowrap">@r.V.PayloadKg.ToString("N0") kg / @r.V.VolumeCbm.ToString("0.#") m³</td><td class="num">@r.V.OdometerKm.ToString("N0")</td><td class="num nowrap @(r.AvgConsumption > r.V.FuelNorm * 1.1m ? "text-error" : "")">@(r.AvgConsumption?.ToString("0.0") ?? "—") / @r.V.FuelNorm.ToString("0.#") L</td><td class="@Exp(r.V.InspectionExpiry)">@Fmt.D(r.V.InspectionExpiry)</td><td class="@Exp(r.V.InsuranceExpiry)">@Fmt.D(r.V.InsuranceExpiry)</td><td class="@Exp(r.NextMaintenance)">@Fmt.D(r.NextMaintenance)</td><td><StatusChip Value="L.Of(r.V.Status)" /></td><td>@if (_edit) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditV(r.V)" /> }</td></tr> }
-        </tbody></MudSimpleTable>
+        <div class="toolbar"><MudTextField T="string" Value="_vSearch" ValueChanged="s => { _vSearch = s; _vPage = 1; }" Placeholder="Biển số, loại, hãng" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="300" Class="search" /><span class="flex-grow-1"></span>
+            @if (_edit) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditV(null)">Thêm xe</MudButton> }</div>
+        <DataTable T="VehicleRow" Id="vehicles" Data="VehiclePage" PageSize="_vSize" OnPage="p => { _vPage = p.Page; _vSize = p.Size; }" EmptyText="Không có xe nào khớp.">
+            <Columns>
+                <Col Key="plate" Title="Biển số"><b>@context.V.Plate</b><br /><small class="muted">@context.V.Brand @context.V.Year</small></Col>
+                <Col Key="type" Title="Loại">@context.V.Type @if (context.V.IsReefer) { <MudIcon Icon="@Icons.Material.Outlined.AcUnit" Size="Size.Small" /> }</Col>
+                <Col Key="capacity" Title="Tải / thùng" Class="num nowrap">@context.V.PayloadKg.ToString("N0") kg / @context.V.VolumeCbm.ToString("0.#") m³</Col>
+                <Col Key="km" Title="Km" Class="num">@context.V.OdometerKm.ToString("N0")</Col>
+                <Col Key="fuel" Title="Tiêu hao / định mức" Class="num nowrap"><span class="@(context.AvgConsumption > context.V.FuelNorm * 1.1m ? "text-error" : "")">@(context.AvgConsumption?.ToString("0.0") ?? "—") / @context.V.FuelNorm.ToString("0.#") L</span></Col>
+                <Col Key="inspection" Title="Đăng kiểm"><span class="@Exp(context.V.InspectionExpiry)">@Fmt.D(context.V.InspectionExpiry)</span></Col>
+                <Col Key="insurance" Title="Bảo hiểm"><span class="@Exp(context.V.InsuranceExpiry)">@Fmt.D(context.V.InsuranceExpiry)</span></Col>
+                <Col Key="badge" Title="Phù hiệu" Hidden="true"><span class="@Exp(context.V.BadgeExpiry)">@Fmt.D(context.V.BadgeExpiry)</span></Col>
+                <Col Key="maintenance" Title="Bảo dưỡng tới"><span class="@Exp(context.NextMaintenance)">@Fmt.D(context.NextMaintenance)</span></Col>
+                <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.V.Status)" /></Col>
+                <Col Key="actions" Fixed="true">@if (_edit) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditV(context.V)" aria-label="Sửa" /> }</Col>
+            </Columns>
+        </DataTable>
     </MudTabPanel>
     <MudTabPanel Text="@($"Tài xế ({_drivers.Count})")">
-        @if (_edit) { <div class="toolbar"><span class="flex-grow-1"></span><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditD(null)">Thêm tài xế</MudButton></div> }
-        <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Mã</th><th>Họ tên</th><th>Bằng lái</th><th>Hạn bằng</th><th>Khám sức khoẻ</th><th>Xe mặc định</th><th class="num">Chuyến tháng này</th><th>App</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-        @foreach (var r in _drivers)
-        { <tr><td>@r.D.Code</td><td><b>@r.D.FullName</b><br /><small class="muted">@r.D.Phone</small></td><td>@r.D.LicenseClass · @r.D.LicenseNo</td><td class="@Exp(r.D.LicenseExpiry)">@Fmt.D(r.D.LicenseExpiry)</td><td class="@Exp(r.D.HealthCheckExpiry)">@Fmt.D(r.D.HealthCheckExpiry)</td><td>@r.VehiclePlate</td><td class="num">@r.TripsThisMonth</td><td>@(r.HasAccount ? "Có" : "Chưa")</td><td><StatusChip Value="L.Of(r.D.Status)" /></td><td class="nowrap">@if (_edit) { <MudTooltip Text="Tài khoản app"><MudIconButton Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" OnClick="() => { _acc = r.D; _accOpen = true; }" /></MudTooltip><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditD(r.D)" /> }</td></tr> }
-        </tbody></MudSimpleTable>
+        <div class="toolbar"><MudTextField T="string" Value="_dSearch" ValueChanged="s => { _dSearch = s; _dPage = 1; }" Placeholder="Mã, họ tên, điện thoại, số bằng" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="300" Class="search" /><span class="flex-grow-1"></span>
+            @if (_edit) { <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditD(null)">Thêm tài xế</MudButton> }</div>
+        <DataTable T="DriverRow" Id="drivers" Data="DriverPage" PageSize="_dSize" OnPage="p => { _dPage = p.Page; _dSize = p.Size; }" EmptyText="Không có tài xế nào khớp.">
+            <Columns>
+                <Col Key="code" Title="Mã">@context.D.Code</Col>
+                <Col Key="name" Title="Họ tên"><b>@context.D.FullName</b><br /><small class="muted">@context.D.Phone</small></Col>
+                <Col Key="license" Title="Bằng lái">@context.D.LicenseClass · @context.D.LicenseNo</Col>
+                <Col Key="licenseExp" Title="Hạn bằng"><span class="@Exp(context.D.LicenseExpiry)">@Fmt.D(context.D.LicenseExpiry)</span></Col>
+                <Col Key="health" Title="Khám sức khoẻ"><span class="@Exp(context.D.HealthCheckExpiry)">@Fmt.D(context.D.HealthCheckExpiry)</span></Col>
+                <Col Key="vehicle" Title="Xe mặc định">@context.VehiclePlate</Col>
+                <Col Key="trips" Title="Chuyến tháng này" Class="num">@context.TripsThisMonth</Col>
+                <Col Key="app" Title="App">@(context.HasAccount ? "Có" : "Chưa")</Col>
+                <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.D.Status)" /></Col>
+                <Col Key="actions" Fixed="true" Class="nowrap">@if (_edit) { <MudTooltip Text="Tài khoản app"><MudIconButton Icon="@Icons.Material.Outlined.PhoneIphone" Size="Size.Small" OnClick="() => { _acc = context.D; _accOpen = true; }" /></MudTooltip><MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => EditD(context.D)" aria-label="Sửa" /> }</Col>
+            </Columns>
+        </DataTable>
     </MudTabPanel>
     <MudTabPanel Text="Nhiên liệu">
         @if (_edit) { <div class="toolbar"><span class="flex-grow-1"></span><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => { _f = new FuelLog { At = DateTime.UtcNow }; _fOpen = true; }">Ghi đổ dầu</MudButton></div> }
-        <MudSimpleTable Dense="true"><thead><tr><th>Lúc</th><th>Xe</th><th class="num">Lít</th><th class="num">Số tiền</th><th class="num">Km</th><th class="num">L/100 km (định mức)</th><th>Nơi đổ</th></tr></thead><tbody>
-        @foreach (var f in _fuel?.Items ?? []) { <tr><td class="nowrap">@Fmt.DT(f.At)</td><td>@f.Plate</td><td class="num">@f.Liters.ToString("N1")</td><td class="num nowrap">@Fmt.Money(f.Amount)</td><td class="num">@f.OdometerKm.ToString("N0")</td><td class="num @(f.Consumption > f.Norm * 1.1m ? "text-error" : "")">@(f.Consumption?.ToString("0.0") ?? "—") (@f.Norm.ToString("0.#"))</td><td>@f.Station</td></tr> }
-        </tbody></MudSimpleTable>
-        @if (_fuel is not null) { <Pager Page="_fPage" TotalPages="_fuel.TotalPages" Total="_fuel.Total" PageChanged="p => { _fPage = p; return LoadFuel(); }" /> }
+        <DataTable T="FuelRow" Id="fuel" Data="_fuel" PageSize="_fSize" OnPage="p => { _fPage = p.Page; _fSize = p.Size; return LoadFuel(); }" EmptyText="Chưa có lần đổ nhiên liệu nào.">
+            <Columns>
+                <Col Key="at" Title="Lúc" Class="nowrap">@Fmt.DT(context.At)</Col>
+                <Col Key="plate" Title="Xe">@context.Plate</Col>
+                <Col Key="liters" Title="Lít" Class="num">@context.Liters.ToString("N1")</Col>
+                <Col Key="amount" Title="Số tiền" Class="num nowrap">@Fmt.Money(context.Amount)</Col>
+                <Col Key="km" Title="Km" Class="num">@context.OdometerKm.ToString("N0")</Col>
+                <Col Key="consumption" Title="L/100 km (định mức)" Class="num"><span class="@(context.Consumption > context.Norm * 1.1m ? "text-error" : "")">@(context.Consumption?.ToString("0.0") ?? "—") (@context.Norm.ToString("0.#"))</span></Col>
+                <Col Key="station" Title="Nơi đổ">@context.Station</Col>
+            </Columns>
+        </DataTable>
     </MudTabPanel>
     <MudTabPanel Text="Bảo dưỡng">
         @if (_edit) { <div class="toolbar"><span class="flex-grow-1"></span><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => { _mt = new Maintenance { Date = Fmt.Today }; _mOpen = true; }">Ghi bảo dưỡng</MudButton></div> }
-        <MudSimpleTable Dense="true"><thead><tr><th>Ngày</th><th>Xe</th><th>Nội dung</th><th>Gara</th><th class="num">Chi phí</th><th class="num">Km</th><th>Lần sau</th></tr></thead><tbody>
-        @foreach (var m in _maint?.Items ?? []) { <tr><td>@Fmt.D(m.Date)</td><td>@m.Plate</td><td>@m.Content</td><td>@m.Garage</td><td class="num nowrap">@Fmt.Money(m.Cost)</td><td class="num">@m.OdometerKm?.ToString("N0")</td><td>@Fmt.D(m.NextDate) @(m.NextKm is { } k ? $"hoặc {k:N0} km" : "")</td></tr> }
-        </tbody></MudSimpleTable>
+        <DataTable T="MaintenanceRow" Id="maintenance" Data="_maint" PageSize="_mSize" OnPage="p => { _mPage = p.Page; _mSize = p.Size; return LoadMaint(); }" EmptyText="Chưa có lần bảo dưỡng nào.">
+            <Columns>
+                <Col Key="date" Title="Ngày">@Fmt.D(context.Date)</Col>
+                <Col Key="plate" Title="Xe">@context.Plate</Col>
+                <Col Key="content" Title="Nội dung">@context.Content</Col>
+                <Col Key="garage" Title="Gara">@context.Garage</Col>
+                <Col Key="cost" Title="Chi phí" Class="num nowrap">@Fmt.Money(context.Cost)</Col>
+                <Col Key="km" Title="Km" Class="num">@context.OdometerKm?.ToString("N0")</Col>
+                <Col Key="next" Title="Lần sau">@Fmt.D(context.NextDate) @(context.NextKm is { } k ? $"hoặc {k:N0} km" : "")</Col>
+            </Columns>
+        </DataTable>
     </MudTabPanel>
 </MudTabs>
 <MudDialog @bind-Visible="_vOpen" Options="_opt"><TitleContent>Xe</TitleContent><DialogContent><MudGrid Spacing="2">
@@ -55,13 +93,18 @@
 <MudDialog @bind-Visible="_accOpen" Options="_opt"><TitleContent>Tài khoản app · @_acc?.FullName</TitleContent><DialogContent>@if (_acc is not null) { <AppAccounts Kind="UserKind.Driver" OwnerId="_acc.Id" Name="@_acc.FullName" Phone="@_acc.Phone" /> }</DialogContent><DialogActions><MudButton OnClick="CloseAcc">Đóng</MudButton></DialogActions></MudDialog>
 @code {
     private readonly DialogOptions _opt = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
-    private List<VehicleRow> _vehicles = []; private List<DriverRow> _drivers = []; private List<ExpiryItem> _exp = []; private PagedResult<FuelRow>? _fuel; private PagedResult<MaintenanceRow>? _maint; private int _fPage = 1;
+    private List<VehicleRow> _vehicles = []; private List<DriverRow> _drivers = []; private List<ExpiryItem> _exp = []; private PagedResult<FuelRow>? _fuel; private PagedResult<MaintenanceRow>? _maint; private int _fPage = 1, _fSize = 20, _mPage = 1, _mSize = 20, _vPage = 1, _vSize = 20, _dPage = 1, _dSize = 20; private string? _vSearch, _dSearch;
     private Vehicle _v = new(); private Driver _dr = new(); private FuelLog _f = new(); private Maintenance _mt = new(); private Driver? _acc; private bool _vOpen, _dOpen, _fOpen, _mOpen, _accOpen;
     private bool _edit => Can(Permissions.FleetManage);
+    // xe, tài xế: tải đủ một lần (dùng cả cho ô chọn xe), lọc và phân trang trong bộ nhớ
+    private static bool Has(string? s, string q) => TextUtil.Normalize(s).Contains(q);
+    private PagedResult<VehicleRow> VehiclePage { get { var q = TextUtil.Normalize(_vSearch); return _vehicles.Where(r => q == "" || Has(r.V.Plate, q) || Has(r.V.Type, q) || Has(r.V.Brand, q)).ToList().ToPaged(_vPage, _vSize); } }
+    private PagedResult<DriverRow> DriverPage { get { var q = TextUtil.Normalize(_dSearch); return _drivers.Where(r => q == "" || Has(r.D.Code, q) || Has(r.D.FullName, q) || Has(r.D.Phone, q) || Has(r.D.LicenseNo, q)).ToList().ToPaged(_dPage, _dSize); } }
     private static string Exp(DateOnly? d) => d is null ? "" : d < Fmt.Today ? "text-error" : d <= Fmt.Today.AddDays(30) ? "text-warning" : "";
-    protected override async Task OnInitializedAsync() { if (!_edit && !Can(Permissions.DispatchView)) { Denied = true; return; } await Reload(); await LoadFuel(); }
-    private async Task Reload() { _vehicles = await Load(() => Svc.VehiclesAsync()) ?? []; _drivers = await Load(() => Svc.DriversAsync()) ?? []; _exp = await Load(() => Svc.ExpiriesAsync()) ?? []; _maint = await Load(() => Svc.MaintenanceAsync(null, 1, 100)); }
-    private async Task LoadFuel() => _fuel = await Load(() => Svc.FuelAsync(null, _fPage));
+    protected override async Task OnInitializedAsync() { if (!_edit && !Can(Permissions.DispatchView)) { Denied = true; return; } _fSize = await PageSizeOf("fuel"); _mSize = await PageSizeOf("maintenance"); _vSize = await PageSizeOf("vehicles"); _dSize = await PageSizeOf("drivers"); await Reload(); await LoadFuel(); }
+    private async Task Reload() { _vehicles = await Load(() => Svc.VehiclesAsync()) ?? []; _drivers = await Load(() => Svc.DriversAsync()) ?? []; _exp = await Load(() => Svc.ExpiriesAsync()) ?? []; await LoadMaint(); }
+    private async Task LoadMaint() => _maint = await Load(() => Svc.MaintenanceAsync(null, _mPage, _mSize));
+    private async Task LoadFuel() => _fuel = await Load(() => Svc.FuelAsync(null, _fPage, _fSize));
     private void EditV(Vehicle? v) { _v = v is null ? new Vehicle() : new Vehicle { Id = v.Id, Plate = v.Plate, Type = v.Type, Brand = v.Brand, Year = v.Year, PayloadKg = v.PayloadKg, VolumeCbm = v.VolumeCbm, IsReefer = v.IsReefer, Status = v.Status, OdometerKm = v.OdometerKm, FuelNorm = v.FuelNorm, InspectionExpiry = v.InspectionExpiry, InsuranceExpiry = v.InsuranceExpiry, BadgeExpiry = v.BadgeExpiry, Note = v.Note }; _vOpen = true; }
     private void EditD(Driver? d) { _dr = d is null ? new Driver { Code = $"TX{_drivers.Count + 1:000}" } : new Driver { Id = d.Id, Code = d.Code, FullName = d.FullName, Phone = d.Phone, LicenseNo = d.LicenseNo, LicenseClass = d.LicenseClass, LicenseExpiry = d.LicenseExpiry, HealthCheckExpiry = d.HealthCheckExpiry, DefaultVehicleId = d.DefaultVehicleId, Status = d.Status, Note = d.Note }; _dOpen = true; }
     private async Task SaveV() { if (await Run(() => Svc.SaveVehicleAsync(_v), "Đã lưu xe")) { _vOpen = false; await Reload(); } }

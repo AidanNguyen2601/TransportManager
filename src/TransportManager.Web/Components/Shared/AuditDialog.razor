@@ -1,0 +1,36 @@
+@* Chi tiết một dòng nhật ký *@
+<MudDialog>
+    <DialogContent>
+        <dl class="info compact mb-3">
+            <dt>Thời gian</dt><dd>@Fmt.DT(Entry.At)</dd>
+            <dt>Người thực hiện</dt><dd>@(Entry.UserName ?? "hệ thống")</dd>
+            <dt>Thao tác</dt><dd><StatusChip Text="@AuditActions.Name(Entry.Action)" Color="@AuditText.ActionColor(Entry.Action)" /></dd>
+            <dt>Đối tượng</dt><dd>@AuditText.Type(Entry.EntityType) <small class="muted">(@Entry.EntityType)</small></dd>
+            @if (!string.IsNullOrEmpty(Entry.EntityId)) { <dt>Mã đối tượng</dt><dd><code>@Entry.EntityId</code></dd> }
+            @if (Entry.IpAddress is not null) { <dt>Địa chỉ IP</dt><dd>@Entry.IpAddress</dd> }
+        </dl>
+        @if (_changes.Count == 0) { <MudText Class="muted">Không có chi tiết.</MudText> }
+        else
+        {
+            <table class="audit-changes">
+                @foreach (var c in _changes)
+                {
+                    <tr>
+                        <td>@c.Field</td>
+                        <td>
+                            @if (c.IsDiff) { <span class="from">@(c.From ?? "∅")</span> <span class="muted">→</span> <span class="to">@(c.To ?? "∅")</span> }
+                            else { <span>@(c.To ?? "∅")</span> }
+                        </td>
+                    </tr>
+                }
+            </table>
+        }
+    </DialogContent>
+    <DialogActions><MudButton OnClick="() => MudDialog.Close()">Đóng</MudButton></DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public AuditEntry Entry { get; set; } = default!;
+    private List<AuditText.Change> _changes = [];
+    protected override void OnParametersSet() => _changes = AuditText.Parse(Entry.Changes);
+}

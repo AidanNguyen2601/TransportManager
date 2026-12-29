@@ -8,18 +8,21 @@
         <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Số báo giá, khách hàng" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" />
         <MudSelect T="QuoteStatus?" Value="_status" ValueChanged="s => { _status = s; _page = 1; return Reload(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<QuoteStatus>()) { <MudSelectItem T="QuoteStatus?" Value="s">@SalesText.Quote(s)</MudSelectItem> }</MudSelect>
     </div>
-    @if (_data?.Items.Count == 0) { <Empty Text="Chưa có báo giá." /> }
-    <MudSimpleTable Dense="true" Hover="true" Class="clickable"><thead><tr><th>Báo giá</th><th>Khách hàng</th><th>Phương thức</th><th>Tuyến</th><th class="num">Tổng gồm VAT</th><th>Hiệu lực đến</th><th>Trạng thái</th></tr></thead><tbody>
-    @foreach (var q in _data?.Items ?? [])
-    {
-        <tr @onclick='() => Nav.NavigateTo($"/quotes/{q.Id}")'><td class="nowrap"><b>@q.Code</b><br /><small class="muted">@Fmt.D(q.CreatedAt)</small></td><td>@q.CustomerName</td><td class="nowrap"><MudIcon Icon="@L.ModeIcon(q.Mode)" Size="Size.Small" /> @SalesText.Mode(q.Mode)</td><td>@q.From → @q.To</td><td class="num nowrap">@Fmt.Money(q.TotalVnd)</td><td>@Fmt.D(q.ValidUntil)</td><td><StatusChip Value="L.Of(q.Status)" /></td></tr>
-    }
-    </tbody></MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="QuoteListItem" Id="quotes" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClick='q => Nav.NavigateTo($"/quotes/{q.Id}")' EmptyText="Chưa có báo giá.">
+        <Columns>
+            <Col Key="code" Title="Báo giá" Class="nowrap"><b>@context.Code</b><br /><small class="muted">@Fmt.D(context.CreatedAt)</small></Col>
+            <Col Key="customer" Title="Khách hàng">@context.CustomerName</Col>
+            <Col Key="mode" Title="Phương thức" Class="nowrap"><MudIcon Icon="@L.ModeIcon(context.Mode)" Size="Size.Small" /> @SalesText.Mode(context.Mode)</Col>
+            <Col Key="route" Title="Tuyến">@context.From → @context.To</Col>
+            <Col Key="total" Title="Tổng gồm VAT" Class="num nowrap">@Fmt.Money(context.TotalVnd)</Col>
+            <Col Key="valid" Title="Hiệu lực đến">@Fmt.D(context.ValidUntil)</Col>
+            <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" /></Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 @code {
     [SupplyParameterFromQuery(Name = "status")] public string? StatusQ { get; set; }
-    private PagedResult<QuoteListItem>? _data; private string? _search; private QuoteStatus? _status; private int _page = 1;
-    protected override Task OnInitializedAsync() { if (!Can(Permissions.SalesView)) { Denied = true; return Task.CompletedTask; } _status = Enum.TryParse<QuoteStatus>(StatusQ, out var s) ? s : null; return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, _page));
+    private PagedResult<QuoteListItem>? _data; private string? _search; private QuoteStatus? _status; private int _page = 1, _size = 20;
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.SalesView)) { Denied = true; return; } _status = Enum.TryParse<QuoteStatus>(StatusQ, out var s) ? s : null; _size = await PageSizeOf("quotes"); await Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, _page, _size));
 }

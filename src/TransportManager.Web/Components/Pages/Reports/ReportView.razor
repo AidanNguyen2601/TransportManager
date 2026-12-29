@@ -1,0 +1,70 @@
+@page "/reports/{Code}"
+@inherits AppPage
+@inject StandardReportService Svc
+@if (Denied) { <AccessDenied /> return; }
+@if (_def is null) { <MudAlert Severity="Severity.Warning">Không tìm thấy báo cáo.</MudAlert> return; }
+<PageTitle2 Title="@_def.Name" Crumb="Báo cáo" Subtitle="@_def.Description">
+    <Actions>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="/reports">Danh mục báo cáo</MudButton>
+        @if (Can(Permissions.ReportExport))
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Outlined.FileDownload" Href="@ExportUrl" Target="_blank" Disabled="@(_table is null)">Xuất Excel</MudButton>
+        }
+    </Actions>
+</PageTitle2>
+<MudPaper Outlined="true" Class="pa-3">
+    @if (!PointInTime)
+    {
+        <div class="period-bar">
+            @foreach (var (key, name) in Presets)
+            {
+                <MudButton Size="Size.Small" Variant="@(_preset == key ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="() => Preset(key)">@name</MudButton>
+            }
+            <span class="date"><DateField Value="_from" ValueChanged="d => { _from = d ?? _from; _preset = null; return Run(); }" Label="Từ ngày" Clearable="false" Margin="Margin.Dense" /></span>
+            <span class="date"><DateField Value="_to" ValueChanged="d => { _to = d ?? _to; _preset = null; return Run(); }" Label="Đến ngày" Clearable="false" Margin="Margin.Dense" /></span>
+        </div>
+    }
+    <ReportGrid Table="_table" />
+</MudPaper>
+@code {
+    [Parameter] public string Code { get; set; } = "";
+    private ReportDef? _def;
+    private ReportTable? _table;
+    private DateOnly _from, _to;
+    private string? _preset = "month";
+
+    private static readonly (string Key, string Name)[] Presets = [("month", "Tháng này"), ("lastMonth", "Tháng trước"), ("quarter", "Quý này"), ("year", "Năm nay"), ("last12", "12 tháng gần nhất")];
+    private bool PointInTime => Code is "fin.ar" or "fin.ap";
+    private string ExportUrl => $"/export/report/{Uri.EscapeDataString(Code)}?from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _def = StandardReportService.Find(Code);
+        if (_def is null) return;
+        if (!Svc.Available().Contains(_def)) { Denied = true; return; }
+        // tháng, năm, tiền: mặc định cả năm cho báo cáo theo tháng
+        await Preset(Code is "sales.month" or "fin.cash" ? "year" : "month");
+    }
+
+    private Task Preset(string key)
+    {
+        var t = Fmt.Today;
+        var m = new DateOnly(t.Year, t.Month, 1);
+        (_from, _to) = key switch
+        {
+            "lastMonth" => (m.AddMonths(-1), m.AddDays(-1)),
+            "quarter" => (new DateOnly(t.Year, (t.Month - 1) / 3 * 3 + 1, 1), t),
+            "year" => (new DateOnly(t.Year, 1, 1), t),
+            "last12" => (m.AddMonths(-11), t),
+            _ => (m, t)
+        };
+        _preset = key;
+        return Run();
+    }
+
+    private async Task Run()
+    {
+        _table = null;
+        _table = await Load(() => Svc.RunAsync(Code, _from, _to));
+    }
+}

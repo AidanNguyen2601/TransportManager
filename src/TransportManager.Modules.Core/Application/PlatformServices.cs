@@ -159,13 +159,19 @@ public sealed class AttachmentService(IAppDbFactory dbf, IFileStorage storage, I
 
 public sealed class AuditQueryService(IAppDbFactory dbf, ICurrentUser me)
 {
-    public async Task<PagedResult<AuditEntry>> ListAsync(string? entityType, string? search, DateOnly? from, DateOnly? to, int page, int pageSize = 50, CancellationToken ct = default)
+    /// <param name="search">Người thực hiện (gần đúng), Id đối tượng hoặc địa chỉ IP (chính xác).</param>
+    public async Task<PagedResult<AuditEntry>> ListAsync(string? entityType, string? action, string? search, DateOnly? from, DateOnly? to, int page, int pageSize = 50, CancellationToken ct = default)
     {
         me.Require(Permissions.AdminAudit);
         await using var db = dbf.Create();
         var q = db.Set<AuditEntry>().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(entityType)) q = q.Where(x => x.EntityType == entityType);
-        if (!string.IsNullOrWhiteSpace(search)) q = q.Where(x => EF.Functions.ILike(x.UserName!, $"%{search}%") || x.EntityId == search.Trim());
+        if (!string.IsNullOrWhiteSpace(action)) q = q.Where(x => x.Action == action);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim();
+            q = q.Where(x => EF.Functions.ILike(x.UserName!, $"%{s}%") || x.EntityId == s || x.IpAddress == s);
+        }
         if (from is { } f) { var fu = f.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-7); q = q.Where(x => x.At >= fu); }
         if (to is { } t) { var tu = t.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-7); q = q.Where(x => x.At < tu); }
         return await q.OrderByDescending(x => x.Id).ToPagedAsync(page, pageSize, ct);
@@ -173,6 +179,7 @@ public sealed class AuditQueryService(IAppDbFactory dbf, ICurrentUser me)
 
     public async Task<List<string>> EntityTypesAsync(CancellationToken ct = default)
     {
+        me.Require(Permissions.AdminAudit);
         await using var db = dbf.Create();
         return await db.Set<AuditEntry>().Select(x => x.EntityType).Distinct().OrderBy(x => x).ToListAsync(ct);
     }

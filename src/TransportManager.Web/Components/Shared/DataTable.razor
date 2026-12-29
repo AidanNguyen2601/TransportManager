@@ -1,0 +1,185 @@
+@typeparam T
+@attribute [CascadingTypeParameter(nameof(T))]
+@implements IAsyncDisposable
+@inject UiPrefs Prefs
+@inject IJSRuntime JS
+@*
+    Lưới dữ liệu phân trang phía máy chủ. Người dùng chọn 20 / 50 / 100 dòng, ẩn hiện cột,
+    kéo thả tiêu đề để đổi thứ tự, kéo mép phải tiêu đề để đổi độ rộng. Cấu hình lưu theo người dùng (khoá grid.{Id}).
+*@
+<CascadingValue Value="this" IsFixed="true">@Columns</CascadingValue>
+@if (Data is null) { <MudProgressLinear Indeterminate /> }
+else
+{
+    @if (Data.Items.Count == 0) { <Empty Text="@EmptyText" /> }
+    else
+    {
+        var cols = Visible;
+        <div class="grid-wrap">
+            <table class="@TableClass" style="@TableStyle" @ref="_table">
+                <thead>
+                    <tr>
+                        @foreach (var c in cols)
+                        {
+                            var key = c.Key;
+                            <th data-col="@key" class="@HeadClass(c)" style="@WidthStyle(c)" draggable="true" title="Kéo để đổi vị trí cột"
+                                @ondragstart="() => _dragKey = key" @ondragenter="() => _dragOver = key" @ondragover:preventDefault="true"
+                                @ondrop="() => DropAsync(key)" @ondragend="() => { _dragKey = null; _dragOver = null; }">
+                                <span class="th-text">@c.Title</span><span class="col-resize" title="Kéo để đổi độ rộng"></span>
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Data.Items)
+                    {
+                        <tr class="@RowClass?.Invoke(row)" @onclick="() => OnRowAsync(row)">
+                            @foreach (var c in cols) { <td class="@c.Class">@c.ChildContent?.Invoke(row)</td> }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <Pager Page="Data.Page" TotalPages="Data.TotalPages" Total="Data.Total" PageChanged="p => OnPage.InvokeAsync(new GridPage(p, _pageSize))"
+           PageSize="_pageSize" PageSizeChanged="SetPageSizeAsync">
+        <Tools>
+            <MudMenu Icon="@Icons.Material.Outlined.ViewColumn" Size="Size.Small" Dense="true" AnchorOrigin="Origin.TopRight" TransformOrigin="Origin.BottomRight" AriaLabel="Chọn cột hiển thị">
+                <div class="col-chooser" @onclick:stopPropagation="true">
+                    <MudText Typo="Typo.caption" Class="muted px-3">Cột hiển thị</MudText>
+                    @foreach (var c in Ordered.Where(c => !c.Fixed))
+                    {
+                        <MudCheckBox T="bool" Value="IsVisible(c)" ValueChanged="v => ToggleAsync(c, v)" Label="@c.Title" Dense="true" Size="Size.Small" Disabled="@(IsVisible(c) && VisibleCount == 1)" />
+                    }
+                </div>
+                <MudDivider />
+                <MudMenuItem Icon="@Icons.Material.Outlined.RestartAlt" OnClick="ResetAsync">Khôi phục mặc định</MudMenuItem>
+            </MudMenu>
+        </Tools>
+    </Pager>
+}
+@code {
+    /// <summary>Mã lưới, cố định cho từng trang (orders, trips...). Dùng làm khoá lưu cấu hình.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public PagedResult<T>? Data { get; set; }
+    [Parameter] public RenderFragment? Columns { get; set; }
+    /// <summary>Đổi trang hoặc số dòng mỗi trang: trang cha tải lại dữ liệu.</summary>
+    [Parameter] public EventCallback<GridPage> OnPage { get; set; }
+    [Parameter] public EventCallback<T> RowClick { get; set; }
+    [Parameter] public Func<T, string?>? RowClass { get; set; }
+    [Parameter] public string EmptyText { get; set; } = "Không có dữ liệu.";
+    /// <summary>Số dòng mỗi trang trang cha đang dùng (đọc trước bằng AppPage.PageSizeOf).</summary>
+    [Parameter] public int PageSize { get; set; } = 20;
+
+    private readonly List<Col<T>> _cols = [];
+    private GridState _state = new();
+    private ElementReference _table;
+    private DotNetObjectReference<DataTable<T>>? _ref;
+    private bool _jsReady;
+    private string? _dragKey, _dragOver;
+    private int _pageSize = 20;
+
+    private string Key => UiPrefs.GridKey(Id);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _pageSize = PageSize;
+        _state = await Prefs.GetAsync<GridState>(Key) ?? new GridState();
+    }
+
+    protected override void OnParametersSet() { if (Data is not null && Data.PageSize > 0) _pageSize = Data.PageSize; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Data is null || Data.Items.Count == 0) { _jsReady = false; return; }
+        if (_jsReady) return;
+        _ref ??= DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("tmUi.initGrid", _table, _ref); _jsReady = true; }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    // ---------- cột ----------
+    internal void AddColumn(Col<T> c) { if (!_cols.Contains(c)) { _cols.Add(c); _ = InvokeAsync(StateHasChanged); } }
+    internal void RemoveColumn(Col<T> c) { if (_cols.Remove(c)) _ = InvokeAsync(StateHasChanged); }
+
+    private IEnumerable<Col<T>> Ordered
+    {
+        get
+        {
+            var order = _state.Order;
+            return _cols.Where(c => c.Show).Select((c, i) => (c, i))
+                .OrderBy(x => order.IndexOf(x.c.Key) is var k && k >= 0 ? k : order.Count + x.i)
+                .Select(x => x.c);
+        }
+    }
+
+    private bool IsVisible(Col<T> c) => c.Fixed || (c.Hidden ? _state.Shown.Contains(c.Key) : !_state.Hidden.Contains(c.Key));
+    private List<Col<T>> Visible => Ordered.Where(IsVisible).ToList();
+    private int VisibleCount => _cols.Count(c => c.Show && !c.Fixed && IsVisible(c));
+    internal void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private bool Fixed => Visible.Count > 0 && Visible.All(c => _state.Widths.ContainsKey(c.Key));
+    private string TableClass => $"grid{(RowClick.HasDelegate ? " clickable" : "")}{(Fixed ? " fixed" : "")}";
+    private string? TableStyle => Fixed ? $"width:{Visible.Sum(c => _state.Widths[c.Key])}px" : null;
+    private string? WidthStyle(Col<T> c) => Fixed && _state.Widths.TryGetValue(c.Key, out var w) ? $"width:{w}px" : null;
+    private string HeadClass(Col<T> c) => $"{c.Class} {(_dragOver == c.Key && _dragKey is not null && _dragKey != c.Key ? "drag-over" : "")}";
+
+    private async Task ToggleAsync(Col<T> c, bool show)
+    {
+        if (c.Hidden) { if (show) _state.Shown.Add(c.Key); else _state.Shown.Remove(c.Key); }
+        else { if (show) _state.Hidden.Remove(c.Key); else _state.Hidden.Add(c.Key); }
+        if (show) _state.Widths.Clear(); // cột mới hiện chưa có độ rộng: về chế độ tự co giãn
+        await SaveAsync();
+    }
+
+    private async Task DropAsync(string target)
+    {
+        var from = _dragKey;
+        _dragKey = null; _dragOver = null;
+        if (from is null || from == target) return;
+        var order = Ordered.Select(c => c.Key).ToList();
+        var to = order.IndexOf(target);
+        order.Remove(from);
+        order.Insert(Math.Min(to, order.Count), from);
+        _state.Order = order;
+        await SaveAsync();
+    }
+
+    [JSInvokable]
+    public async Task OnResized(Dictionary<string, int> widths)
+    {
+        foreach (var (k, w) in widths) _state.Widths[k] = Math.Clamp(w, 48, 1200);
+        await SaveAsync();
+    }
+
+    private async Task SetPageSizeAsync(int size)
+    {
+        _pageSize = size;
+        _state.PageSize = size;
+        await SaveAsync();
+        await OnPage.InvokeAsync(new GridPage(1, size));
+    }
+
+    private async Task ResetAsync()
+    {
+        _state = new GridState();
+        await Prefs.SetAsync<GridState>(Key, null);
+        if (_pageSize != Pager.DefaultSizes[0]) { _pageSize = Pager.DefaultSizes[0]; await OnPage.InvokeAsync(new GridPage(1, _pageSize)); }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SaveAsync()
+    {
+        await Prefs.SetAsync(Key, _state);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task OnRowAsync(T row) => RowClick.HasDelegate ? RowClick.InvokeAsync(row) : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_jsReady) { try { await JS.InvokeVoidAsync("tmUi.disposeGrid", _table); } catch (JSDisconnectedException) { } catch (InvalidOperationException) { } }
+        _ref?.Dispose();
+    }
+}

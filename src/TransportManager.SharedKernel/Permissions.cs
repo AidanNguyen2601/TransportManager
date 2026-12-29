@@ -1,6 +1,9 @@
 namespace TransportManager.SharedKernel;
 
-/// <summary>Mã quyền cho nhân viên. Vai trò = tập mã quyền (Quản trị › Vai trò).</summary>
+/// <summary>
+/// Mã quyền cho nhân viên. Vai trò = tập mã quyền (Quản trị › Vai trò); từng người có thể được cấp thêm hoặc chặn riêng quyền.
+/// Quyền "xem" và "quản lý" theo phân hệ, thêm quyền riêng cho thao tác nhạy cảm (huỷ, duyệt, xác nhận tiền, xuất dữ liệu).
+/// </summary>
 public static class Permissions
 {
     public const string AdminUsers = "admin.users";
@@ -13,17 +16,22 @@ public static class Permissions
     public const string SalesManage = "sales.manage";           // bảng giá, báo giá
     public const string OrderView = "order.view";
     public const string OrderManage = "order.manage";
+    public const string OrderCancel = "order.cancel";
 
     public const string DispatchView = "dispatch.view";
-    public const string DispatchManage = "dispatch.manage";     // ghép chuyến, giao xe, tài xế, duyệt chi phí
+    public const string DispatchManage = "dispatch.manage";     // ghép chuyến, giao xe, tài xế
+    public const string DispatchApprove = "dispatch.approve";   // duyệt chi phí tài xế
     public const string FleetManage = "fleet.manage";           // xe, tài xế, bảo dưỡng, nhiên liệu
 
     public const string ForwardingView = "forwarding.view";
     public const string ForwardingManage = "forwarding.manage"; // lô quốc tế, container, chứng từ, hải quan
 
     public const string FinanceView = "finance.view";
-    public const string FinanceManage = "finance.manage";       // doanh thu, chi phí, bảng kê, thanh toán
+    public const string FinanceManage = "finance.manage";       // doanh thu, chi phí, bảng kê, ghi thu chi
+    public const string FinanceApprove = "finance.approve";     // xác nhận / từ chối khoản khách báo đã chuyển
     public const string ReportView = "report.view";
+    public const string ReportExport = "report.export";         // xuất Excel báo cáo, danh sách
+    public const string ReportDesign = "report.design";         // tạo báo cáo động bằng câu lệnh SQL
 
     public sealed record PermissionInfo(string Code, string Name, string Group);
 
@@ -31,22 +39,69 @@ public static class Permissions
     [
         new(AdminUsers, "Quản lý người dùng", "Quản trị"),
         new(AdminRoles, "Quản lý vai trò & phân quyền", "Quản trị"),
-        new(AdminAudit, "Xem nhật ký hệ thống", "Quản trị"),
+        new(AdminAudit, "Xem nhật ký thao tác", "Quản trị"),
         new(Setup, "Thông tin công ty, danh mục, địa điểm, tỷ giá", "Quản trị"),
         new(PartnerManage, "Quản lý khách hàng & đối tác", "Kinh doanh"),
         new(SalesView, "Xem bảng giá, báo giá", "Kinh doanh"),
         new(SalesManage, "Lập bảng giá, báo giá", "Kinh doanh"),
         new(OrderView, "Xem đơn hàng", "Đơn hàng"),
         new(OrderManage, "Tạo, xác nhận, cập nhật đơn hàng", "Đơn hàng"),
+        new(OrderCancel, "Huỷ đơn hàng", "Đơn hàng"),
         new(DispatchView, "Xem chuyến xe", "Điều phối"),
-        new(DispatchManage, "Ghép chuyến, giao xe, duyệt chi phí tài xế", "Điều phối"),
+        new(DispatchManage, "Ghép chuyến, giao xe, huỷ chuyến", "Điều phối"),
+        new(DispatchApprove, "Duyệt chi phí tài xế", "Điều phối"),
         new(FleetManage, "Quản lý xe, tài xế, bảo dưỡng, nhiên liệu", "Đội xe"),
         new(ForwardingView, "Xem lô hàng quốc tế", "Quốc tế"),
         new(ForwardingManage, "Lập lô, container, chứng từ, hải quan", "Quốc tế"),
         new(FinanceView, "Xem doanh thu, chi phí, công nợ", "Tài chính"),
-        new(FinanceManage, "Ghi phí, lập bảng kê, thu chi", "Tài chính"),
+        new(FinanceManage, "Ghi phí, lập bảng kê, ghi thu chi", "Tài chính"),
+        new(FinanceApprove, "Xác nhận khoản khách báo đã chuyển", "Tài chính"),
         new(ReportView, "Xem báo cáo", "Báo cáo"),
+        new(ReportExport, "Xuất Excel báo cáo và danh sách", "Báo cáo"),
+        new(ReportDesign, "Tạo báo cáo động bằng câu lệnh SQL", "Báo cáo"),
     ];
+
+    /// <summary>Quyền mới tách từ quyền cũ: vai trò đang có quyền cũ được cấp quyền mới (giữ nguyên khả năng như trước).</summary>
+    public static readonly IReadOnlyList<(string From, string To)> SplitFrom =
+    [
+        (OrderManage, OrderCancel), (DispatchManage, DispatchApprove), (FinanceManage, FinanceApprove), (ReportView, ReportExport), (AdminRoles, ReportDesign),
+    ];
+
+    /// <summary>Quyền thực tế = quyền của các vai trò + quyền cấp thêm − quyền bị chặn.</summary>
+    public static List<string> Effective(IEnumerable<string> fromRoles, IEnumerable<string>? granted, IEnumerable<string>? denied)
+    {
+        var valid = All.Select(p => p.Code).ToHashSet();
+        var set = fromRoles.Concat(granted ?? []).Where(valid.Contains).ToHashSet();
+        set.ExceptWith(denied ?? []);
+        return [.. set.Order()];
+    }
+}
+
+/// <summary>
+/// Phạm vi dữ liệu kinh doanh (khách hàng, báo giá, đơn hàng, công nợ phải thu) theo người phụ trách khách hàng / đơn.
+/// Điều phối, đội xe, chứng từ quốc tế là nghiệp vụ vận hành chung: không giới hạn theo phạm vi.
+/// </summary>
+public enum DataScope
+{
+    /// <summary>Toàn công ty.</summary>
+    All = 0,
+    /// <summary>Phòng ban của mình và các phòng ban con.</summary>
+    Department = 1,
+    /// <summary>Chỉ khách hàng, đơn mình phụ trách.</summary>
+    Own = 2,
+}
+
+public static class DataScopes
+{
+    public static string Name(DataScope s) => s switch { DataScope.All => "Toàn công ty", DataScope.Department => "Phòng ban (gồm phòng ban con)", _ => "Chỉ của tôi" };
+    /// <summary>Nhiều vai trò: lấy phạm vi rộng nhất.</summary>
+    public static DataScope Widest(IEnumerable<DataScope> scopes) => scopes.DefaultIfEmpty(DataScope.Own).Min();
+}
+
+/// <summary>Danh sách người phụ trách mà người dùng hiện tại được xem dữ liệu. null = toàn công ty.</summary>
+public interface IDataScope
+{
+    Task<IReadOnlyCollection<Guid>?> OwnersAsync(CancellationToken ct = default);
 }
 
 /// <summary>Loại đối tượng cho file đính kèm.</summary>
@@ -109,4 +164,10 @@ public static class TextUtil
 
     /// <summary>Che số giấy tờ / tài khoản, chỉ giữ 4 ký tự cuối.</summary>
     public static string? Mask(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Length <= 4 ? s : new string('•', Math.Min(s.Length - 4, 8)) + s[^4..];
+}
+
+public static class DataScopeExtensions
+{
+    /// <summary>Danh sách người phụ trách dạng Guid? để so với cột cho phép null (SalesUserId) trong truy vấn EF.</summary>
+    public static List<Guid?>? AsNullable(this IReadOnlyCollection<Guid>? owners) => owners?.Select(x => (Guid?)x).ToList();
 }

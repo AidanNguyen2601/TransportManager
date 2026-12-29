@@ -5,13 +5,23 @@
 <PageTitle2 Title="Thanh toán" Subtitle="Khoản khách báo đã chuyển cần đối soát với sao kê ngân hàng trước khi xác nhận" />
 <MudPaper Outlined="true" Class="pa-3"><div class="toolbar"><MudSelect T="PaymentStatus?" Value="_status" ValueChanged="s => { _status = s; _page = 1; return Reload(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<PaymentStatus>()) { <MudSelectItem T="PaymentStatus?" Value="s">@StatementService.PaymentStatusName(s)</MudSelectItem> }</MudSelect>
     <MudSelect T="StatementKind?" Value="_kind" ValueChanged="s => { _kind = s; _page = 1; return Reload(); }" Label="Thu / chi" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search"><MudSelectItem T="StatementKind?" Value="StatementKind.Receivable">Thu từ khách</MudSelectItem><MudSelectItem T="StatementKind?" Value="StatementKind.Payable">Trả nhà cung cấp</MudSelectItem></MudSelect></div>
-    @if (_data?.Items.Count == 0) { <Empty Text="Không có khoản nào." /> }
-    <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Ngày</th><th>Bảng kê</th><th>Đối tác</th><th>Thu / chi</th><th class="num">Số tiền</th><th>Hình thức</th><th>Nội dung</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    @foreach (var p in _data?.Items ?? []) { <tr><td>@Fmt.D(p.PaidOn)</td><td><MudLink Href="@($"/finance/statements/{p.StatementId}")">@p.StatementCode</MudLink></td><td>@p.PartnerName</td><td>@(p.Kind == StatementKind.Receivable ? "Thu" : "Chi")</td><td class="num nowrap"><b>@Fmt.Money(p.Amount)</b></td><td>@StatementService.MethodName(p.Method)</td><td>@p.Reference @if (p.RejectReason is not null) { <div class="text-error">@p.RejectReason</div> }</td><td><StatusChip Value="L.Of(p.Status)" /></td><td class="nowrap">@if (p.Status == PaymentStatus.Pending && Can(Permissions.FinanceManage)) { <MudButton Size="Size.Small" Color="Color.Success" Disabled="Busy" OnClick="() => Decide(p, true)">Đã nhận tiền</MudButton><MudButton Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => Decide(p, false)">Từ chối</MudButton> }</td></tr> }
-    </tbody></MudSimpleTable>@if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }</MudPaper>
+    <DataTable T="PaymentRow" Id="payments" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" EmptyText="Không có khoản nào.">
+        <Columns>
+            <Col Key="date" Title="Ngày">@Fmt.D(context.PaidOn)</Col>
+            <Col Key="statement" Title="Bảng kê"><MudLink Href="@($"/finance/statements/{context.StatementId}")">@context.StatementCode</MudLink></Col>
+            <Col Key="partner" Title="Đối tác">@context.PartnerName</Col>
+            <Col Key="kind" Title="Thu / chi">@(context.Kind == StatementKind.Receivable ? "Thu" : "Chi")</Col>
+            <Col Key="amount" Title="Số tiền" Class="num nowrap"><b>@Fmt.Money(context.Amount)</b></Col>
+            <Col Key="method" Title="Hình thức">@StatementService.MethodName(context.Method)</Col>
+            <Col Key="reference" Title="Nội dung">@context.Reference @if (context.RejectReason is not null) { <div class="text-error">@context.RejectReason</div> }</Col>
+            <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" /></Col>
+            <Col Key="actions" Fixed="true" Class="nowrap">@if (context.Status == PaymentStatus.Pending && Can(Permissions.FinanceApprove)) { <MudButton Size="Size.Small" Color="Color.Success" Disabled="Busy" OnClick="() => Decide(context, true)">Đã nhận tiền</MudButton><MudButton Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => Decide(context, false)">Từ chối</MudButton> }</Col>
+        </Columns>
+    </DataTable>
+</MudPaper>
 @code {
-    private PagedResult<PaymentRow>? _data; private PaymentStatus? _status; private StatementKind? _kind; private int _page = 1;
-    protected override Task OnInitializedAsync() { if (!Can(Permissions.FinanceView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.PaymentsAsync(_kind, _status, _page));
+    private PagedResult<PaymentRow>? _data; private PaymentStatus? _status; private StatementKind? _kind; private int _page = 1, _size = 20;
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.FinanceView)) { Denied = true; return; } _size = await PageSizeOf("payments"); await Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.PaymentsAsync(_kind, _status, _page, _size));
     private async Task Decide(PaymentRow p, bool ok) { string? r = null; if (!ok) { r = await Prompt("Từ chối thanh toán", "Lý do gửi khách"); if (r is null) return; } if (await Run(() => Svc.DecidePaymentAsync(p.Id, ok, r), ok ? "Đã xác nhận" : "Đã từ chối")) await Reload(); }
 }

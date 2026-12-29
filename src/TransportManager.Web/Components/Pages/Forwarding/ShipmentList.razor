@@ -12,20 +12,27 @@
     <div class="toolbar"><MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; return First(); }" Placeholder="Số lô, vận đơn, booking, container, tàu" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search-wide" />
         <MudSelect T="ShipmentStatus?" Value="_status" ValueChanged="s => { _status = s; return First(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<ShipmentStatus>()) { <MudSelectItem T="ShipmentStatus?" Value="s">@ShipmentService.StatusName(s)</MudSelectItem> }</MudSelect>
         <MudSelect T="TransportMode?" Value="_mode" ValueChanged="s => { _mode = s; return First(); }" Label="Phương thức" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<TransportMode>().Where(SalesText.IsInternational)) { <MudSelectItem T="TransportMode?" Value="s">@SalesText.Mode(s)</MudSelectItem> }</MudSelect></div>
-    @if (_data?.Items.Count == 0) { <Empty Text="Chưa có lô nào." /> }
-    <MudSimpleTable Dense="true" Hover="true" Class="clickable"><thead><tr><th>Lô</th><th>Phương thức</th><th>Vận đơn / booking</th><th>Tuyến</th><th>Khởi hành</th><th>Đến</th><th class="num">Đơn / cont</th><th>Chứng từ</th><th>Trạng thái</th></tr></thead><tbody>
-    @foreach (var s in _data?.Items ?? [])
-    { <tr @onclick='() => Nav.NavigateTo($"/shipments/{s.Id}")'><td><b>@s.Code</b><br /><small class="muted">@SalesText.Direction(s.Direction)</small></td><td class="nowrap"><MudIcon Icon="@L.ModeIcon(s.Mode)" Size="Size.Small" /> @SalesText.Mode(s.Mode)<br /><small class="muted">@s.CarrierName</small></td><td>@s.MasterNo<br /><small class="muted">@s.BookingNo</small></td><td>@s.From → @s.To<br /><small class="muted">@s.VesselFlight @s.Voyage</small></td><td class="nowrap">@Fmt.T2(s.Atd ?? s.Etd)<br /><small class="muted">@(s.Atd is null ? "dự kiến" : "thực tế")</small></td><td class="nowrap">@Fmt.T2(s.Ata ?? s.Eta)<br /><small class="muted">@(s.Ata is null ? "dự kiến" : "thực tế")</small></td><td class="num">@s.Orders / @s.Containers</td><td>@if (s.MissingDocs > 0) { <span class="text-warning nowrap">Thiếu @s.MissingDocs</span> } else { <span>Đủ</span> }</td><td><StatusChip Value="L.Of(s.Status)" /></td></tr> }
-    </tbody></MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="ShipmentListItem" Id="shipments" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" RowClick='s => Nav.NavigateTo($"/shipments/{s.Id}")' EmptyText="Chưa có lô nào.">
+        <Columns>
+            <Col Key="code" Title="Lô"><b>@context.Code</b><br /><small class="muted">@SalesText.Direction(context.Direction)</small></Col>
+            <Col Key="mode" Title="Phương thức" Class="nowrap"><MudIcon Icon="@L.ModeIcon(context.Mode)" Size="Size.Small" /> @SalesText.Mode(context.Mode)<br /><small class="muted">@context.CarrierName</small></Col>
+            <Col Key="bl" Title="Vận đơn / booking">@context.MasterNo<br /><small class="muted">@context.BookingNo</small></Col>
+            <Col Key="route" Title="Tuyến">@context.From → @context.To<br /><small class="muted">@context.VesselFlight @context.Voyage</small></Col>
+            <Col Key="etd" Title="Khởi hành" Class="nowrap">@Fmt.T2(context.Atd ?? context.Etd)<br /><small class="muted">@(context.Atd is null ? "dự kiến" : "thực tế")</small></Col>
+            <Col Key="eta" Title="Đến" Class="nowrap">@Fmt.T2(context.Ata ?? context.Eta)<br /><small class="muted">@(context.Ata is null ? "dự kiến" : "thực tế")</small></Col>
+            <Col Key="count" Title="Đơn / cont" Class="num">@context.Orders / @context.Containers</Col>
+            <Col Key="docs" Title="Chứng từ">@if (context.MissingDocs > 0) { <span class="text-warning nowrap">Thiếu @context.MissingDocs</span> } else { <span>Đủ</span> }</Col>
+            <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" /></Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 <MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true }"><TitleContent>Lập lô · @SalesText.Mode(_m.Mode) · @SalesText.Direction(_m.Direction)</TitleContent><DialogContent><ShipmentForm Model="_m" /></DialogContent><DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lập lô</MudButton></DialogActions></MudDialog>
 @code {
     [SupplyParameterFromQuery(Name = "status")] public string? StatusQ { get; set; }
-    private PagedResult<ShipmentListItem>? _data; private List<ShipCandidate> _cand = []; private readonly HashSet<Guid> _sel = []; private string? _search; private ShipmentStatus? _status; private TransportMode? _mode; private int _page = 1; private bool _open; private Shipment _m = new() { Mode = TransportMode.SeaFcl, Direction = TradeDirection.Export };
-    protected override async Task OnInitializedAsync() { if (!Can(Permissions.ForwardingView)) { Denied = true; return; } _status = Enum.TryParse<ShipmentStatus>(StatusQ, out var s) ? s : null; _cand = await Load(() => Svc.CandidatesAsync()) ?? []; await Reload(); }
+    private PagedResult<ShipmentListItem>? _data; private List<ShipCandidate> _cand = []; private readonly HashSet<Guid> _sel = []; private string? _search; private ShipmentStatus? _status; private TransportMode? _mode; private int _page = 1, _size = 20; private bool _open; private Shipment _m = new() { Mode = TransportMode.SeaFcl, Direction = TradeDirection.Export };
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.ForwardingView)) { Denied = true; return; } _status = Enum.TryParse<ShipmentStatus>(StatusQ, out var s) ? s : null; _size = await PageSizeOf("shipments"); _cand = await Load(() => Svc.CandidatesAsync()) ?? []; await Reload(); }
     private Task First() { _page = 1; return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, _mode, false, _page));
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_search, _status, _mode, false, _page, _size));
     private void Toggle(ShipCandidate c) { if (_sel.Remove(c.OrderId)) return; var f = _cand.FirstOrDefault(x => _sel.Contains(x.OrderId)); if (f is not null && (f.Mode != c.Mode || f.Direction != c.Direction)) { Snackbar.Add("Các đơn trong một lô phải cùng phương thức và chiều hàng.", Severity.Warning); return; } _sel.Add(c.OrderId); }
     [Inject] private OrderService Orders { get; set; } = default!;
     private async Task Create() { var f = _cand.First(x => _sel.Contains(x.OrderId)); var o = await Load(() => Orders.GetAsync(f.OrderId)); if (o is null) return; _m = new Shipment { Mode = f.Mode, Direction = f.Direction, OriginPortId = o.Order.OriginId, DestPortId = o.Order.DestinationId }; _open = true; }

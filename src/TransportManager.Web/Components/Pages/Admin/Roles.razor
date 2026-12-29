@@ -2,7 +2,7 @@
 @inherits AppPage
 @inject RoleService Svc
 @if (Denied) { <AccessDenied /> return; }
-<PageTitle2 Title="Vai trò & phân quyền" Subtitle="Một người có thể có nhiều vai trò; quyền là hợp của các vai trò. Thay đổi có hiệu lực khi người dùng đăng nhập lại.">
+<PageTitle2 Title="Vai trò & phân quyền" Subtitle="Một người có thể có nhiều vai trò: quyền là hợp của các vai trò, phạm vi dữ liệu lấy rộng nhất. Lưu thay đổi thì người có vai trò này phải đăng nhập lại để nhận quyền mới.">
     <Actions><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => Edit(null)">Thêm vai trò</MudButton></Actions>
 </PageTitle2>
 <MudGrid>
@@ -17,7 +17,7 @@
                 </div>
                 <MudText Typo="Typo.caption" Class="muted">@r.Code · @r.UserCount người dùng @(r.IsSystem ? "· vai trò hệ thống" : "")</MudText>
                 <MudText Typo="Typo.body2" Class="mt-1">@r.Description</MudText>
-                <MudText Typo="Typo.caption" Class="mt-2 d-block">@r.Permissions.Count / @Permissions.All.Count quyền</MudText>
+                <MudText Typo="Typo.caption" Class="mt-2 d-block">@r.Permissions.Count / @Permissions.All.Count quyền · Phạm vi: <b>@DataScopes.Name(r.DataScope)</b></MudText>
             </MudPaper>
         </MudItem>
     }
@@ -28,7 +28,10 @@
         <MudGrid Spacing="2">
             <MudItem xs="4"><MudTextField @bind-Value="_code" Label="Mã" Variant="Variant.Outlined" Disabled="_editing is not null" /></MudItem>
             <MudItem xs="8"><MudTextField @bind-Value="_name" Label="Tên vai trò" Variant="Variant.Outlined" /></MudItem>
-            <MudItem xs="12"><MudTextField @bind-Value="_desc" Label="Mô tả" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="7"><MudTextField @bind-Value="_desc" Label="Mô tả" Variant="Variant.Outlined" /></MudItem>
+            <MudItem xs="12" sm="5"><MudSelect T="DataScope" @bind-Value="_scope" Label="Phạm vi dữ liệu kinh doanh" Variant="Variant.Outlined"
+                       HelperText="Khách hàng, báo giá, đơn hàng, công nợ phải thu">
+                @foreach (var s in Enum.GetValues<DataScope>()) { <MudSelectItem T="DataScope" Value="s">@DataScopes.Name(s)</MudSelectItem> }</MudSelect></MudItem>
         </MudGrid>
         @foreach (var g in Permissions.All.GroupBy(p => p.Group))
         {
@@ -52,6 +55,7 @@
     private string _code = "", _name = "";
     private string? _desc;
     private HashSet<string> _perms = [];
+    private DataScope _scope;
     private bool _open;
 
     protected override async Task OnInitializedAsync()
@@ -62,12 +66,12 @@
     private async Task Reload() => _items = await Load(() => Svc.ListAsync()) ?? [];
     private void Edit(RoleItem? r)
     {
-        _editing = r; _code = r?.Code ?? ""; _name = r?.Name ?? ""; _desc = r?.Description; _perms = r?.Permissions.ToHashSet() ?? [];
+        _editing = r; _code = r?.Code ?? ""; _name = r?.Name ?? ""; _desc = r?.Description; _perms = r?.Permissions.ToHashSet() ?? []; _scope = r?.DataScope ?? DataScope.All;
         _open = true;
     }
     private async Task Save()
     {
-        var item = new RoleItem(_editing?.Id ?? Guid.Empty, _code, _name, _desc, false, _perms.ToList(), 0);
+        var item = new RoleItem(_editing?.Id ?? Guid.Empty, _code, _name, _desc, false, _perms.ToList(), 0, _scope);
         if (await Run(() => Svc.SaveAsync(item), "Đã lưu vai trò")) { _open = false; await Reload(); }
     }
     private async Task Delete(RoleItem r) { if (await Confirm($"Xoá vai trò \"{r.Name}\"?", "Xoá") && await Run(() => Svc.DeleteAsync(r.Id), "Đã xoá")) await Reload(); }

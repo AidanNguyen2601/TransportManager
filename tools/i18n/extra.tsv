@@ -1,0 +1,69 @@
+(chưa gán)	(unassigned)
+(chưa chọn hãng)	(no carrier)
+(quá hạn)	(overdue)
+(dự kiến)	(planned)
+(quá tải)	(overloaded)
+(bận)	(busy)
+Tiếng Việt	Tiếng Việt
+Ngôn ngữ	Language
+Đơn trễ hẹn chi tiết	Late orders in detail
+Kinh doanh	Sales
+KINH DOANH	SALES
+(mức tối thiểu)	(minimum charge)
+1 ngoại tệ = VND	1 foreign currency unit = VND
+BIN ngân hàng gồm 6 chữ số.	The bank BIN has 6 digits.
+BIN ngân hàng phải gồm 6 chữ số.	The bank BIN must have 6 digits.
+Báo cáo động chỉ dùng câu lệnh SELECT (hoặc WITH ... SELECT).	Custom reports only use SELECT statements (or WITH ... SELECT).
+Chuyển giao diện sáng (Alt + T)	Switch to light mode (Alt + T)
+Chuyển giao diện tối (Alt + T)	Switch to dark mode (Alt + T)
+Chỉ được một câu lệnh (bỏ dấu ; ở giữa).	Only one statement is allowed (remove the ; in the middle).
+Cảng / sân bay / cửa khẩu đi	Origin port / airport / border gate
+Cảng / sân bay / cửa khẩu đến	Destination port / airport / border gate
+Cấp (1 = cao nhất)	Level (1 = highest)
+Giá riêng cho khách (để trống: giá chung)	Customer-specific rate (empty: general rate)
+Gom chi phí của nhà xe, hãng tàu, đại lý thành bảng kê phải trả	Group costs from trucking companies, shipping lines and agents into payable statements
+Gom doanh thu của đơn đã giao thành bảng kê, gửi khách, theo dõi thanh toán	Group revenue of delivered orders into statements, send to customers, track payments
+Huỷ bảng kê	Cancel statement
+Lý do huỷ	Cancellation reason
+Mã ngoại tệ gồm 3 chữ cái (USD, CNY, EUR...).	The currency code has 3 letters (USD, CNY, EUR...).
+Mã quốc gia gồm 2 chữ cái (VN, CN, US...).	The country code has 2 letters (VN, CN, US...).
+Mã quốc gia gồm 2 chữ cái.	The country code has 2 letters.
+Mã số thuế Việt Nam gồm 10 số, 10 số-3 số hoặc 12 số.	A Vietnamese tax ID has 10 digits, 10-3 digits or 12 digits.
+Mật khẩu mới (≥ 8 ký tự, có chữ và số)	New password (≥ 8 characters, letters and digits)
+Mở rộng menu (Alt + M)	Expand menu (Alt + M)
+Nơi giao hàng	Delivery location
+Nơi lấy hàng	Pickup location
+Phải thu khách hàng	Customer receivables
+Phải trả nhà cung cấp	Supplier payables
+Số tài khoản 5–19 ký tự.	The account number has 5–19 characters.
+Số điện thoại không hợp lệ (VD 0903123456).	Invalid phone number (e.g. 0903123456).
+Sửa báo cáo động	Edit custom report
+Sửa báo giá	Edit quotation
+Sửa đơn hàng	Edit order
+Tham số viết dạng @ten (ví dụ @tu_ngay, @den_ngay). Thêm cột sales_user_id để người bị giới hạn phạm vi dữ liệu cũng xem được (cột này tự ẩn).	Write parameters as @name (e.g. @tu_ngay, @den_ngay). Add a sales_user_id column so users with a limited data scope can view it too (the column is hidden).
+Tạo báo cáo động	Create custom report
+Tạo đơn hàng	Create order
+Vẫn xác nhận đơn?	Confirm the order anyway?
+Đã huỷ chuyến	Trip cancelled
+Đã huỷ lô	Shipment cancelled
+Đã huỷ đơn	Order cancelled
+Đã thanh toán đủ.	Fully paid.
+Đã tạo đơn hàng	Order created
+Đổi ngôn ngữ	Change language
+Đơn chờ lập lô (	Orders awaiting a shipment (
+Đơn chờ xếp chuyến (	Orders awaiting dispatch (
+Lập lô từ	Create shipment from
+Đúng hẹn:	On time:
+đơn có hẹn giao	orders with a due date
+Đơn đã giao ·	Orders delivered ·
+đơn tạo mới	new orders
+đơn	orders
+Phải thu, quá hạn	Receivables, overdue
+Tiếng Việt	Tiếng Việt
+Doanh thu	Revenue
+DOANH THU	REVENUE
+Hướng dẫn sử dụng	User guide
+Kịch bản nghiệp vụ từ đầu đến cuối và hướng dẫn theo vai trò. Dùng tài khoản dùng thử để làm theo.	End-to-end business scenarios and role guides (in Vietnamese). Use the demo accounts to follow along.
+Chưa có bài hướng dẫn.	No guides yet.
+HƯỚNG DẪN SỬ DỤNG	USER GUIDE
+Dưới cùng	Bottom

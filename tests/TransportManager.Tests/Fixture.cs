@@ -25,6 +25,7 @@ public sealed class TestUser : ICurrentUser
     public bool IsDriver { get; set; }
     public Guid? PartnerId { get; set; }
     public Guid? DriverId { get; set; }
+    public DataScope Scope { get; set; }
 }
 
 /// <summary>Tạo database PostgreSQL riêng cho mỗi lần chạy test (dữ liệu mẫu đầy đủ), xoá khi xong.</summary>
@@ -70,7 +71,7 @@ public sealed class DbFixture : IAsyncLifetime
         var id = await db.Set<AppUser>().Where(u => u.UserName == userName).Select(u => u.Id).SingleAsync();
         var s = (await Get<AuthService>().GetSessionAsync(id))!;
         User.UserId = s.Id; User.UserName = s.UserName; User.FullName = s.FullName; User.DepartmentId = s.DepartmentId; User.Perms = s.Permissions.ToHashSet();
-        User.IsCustomer = s.Kind == UserKind.Customer; User.IsDriver = s.Kind == UserKind.Driver; User.PartnerId = s.PartnerId; User.DriverId = s.DriverId;
+        User.IsCustomer = s.Kind == UserKind.Customer; User.IsDriver = s.Kind == UserKind.Driver; User.PartnerId = s.PartnerId; User.DriverId = s.DriverId; User.Scope = s.Scope;
         return id;
     }
 

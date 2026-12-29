@@ -1,0 +1,74 @@
+@* Bảng kết quả báo cáo: bấm tiêu đề cột để sắp xếp, dòng tổng cố định cuối bảng *@
+@if (Table is null) { <MudProgressLinear Indeterminate /> }
+else
+{
+    @if (!string.IsNullOrEmpty(Table.Note)) { <MudText Typo="Typo.caption" Class="muted d-block mb-2">@Table.Note</MudText> }
+    @if (Table.Rows.Count == 0) { <Empty Text="Không có dữ liệu trong kỳ này." /> }
+    else
+    {
+        <div class="grid-wrap">
+            <table class="grid report-grid">
+                <thead><tr>
+                    @for (var i = 0; i < Table.Columns.Count; i++)
+                    {
+                        var idx = i; var c = Table.Columns[i];
+                        <th class="@(IsNum(c) ? "num" : "") sortable" @onclick="() => Sort(idx)">@c.Title@if (_sort == idx) { <MudIcon Icon="@(_desc ? Icons.Material.Filled.ArrowDownward : Icons.Material.Filled.ArrowUpward)" Size="Size.Small" Class="sort-icon" /> }</th>
+                    }
+                </tr></thead>
+                <tbody>
+                    @foreach (var r in Rows)
+                    {
+                        <tr>@for (var i = 0; i < Table.Columns.Count; i++) { var c = Table.Columns[i]; <td class="@Cls(c, r[i])">@Excel.Text(r[i], c.Kind)</td> }</tr>
+                    }
+                </tbody>
+                @if (Table.Totals is { } t)
+                {
+                    <tfoot><tr>@for (var i = 0; i < Table.Columns.Count; i++) { var c = Table.Columns[i]; <td class="@Cls(c, t[i])">@Excel.Text(t[i], c.Kind)</td> }</tr></tfoot>
+                }
+            </table>
+        </div>
+        @if (Table.Rows.Count > MaxRows) { <MudText Typo="Typo.caption" Class="muted d-block mt-2">Hiển thị @MaxRows / @Table.Rows.Count dòng. Xuất Excel để xem đủ.</MudText> }
+    }
+}
+@code {
+    [Parameter] public ReportTable? Table { get; set; }
+    [Parameter] public int MaxRows { get; set; } = 1000;
+    private int _sort = -1;
+    private bool _desc;
+    private ReportTable? _last;
+
+    protected override void OnParametersSet() { if (!ReferenceEquals(_last, Table)) { _sort = -1; _last = Table; } }
+
+    private static bool IsNum(ReportColumn c) => c.Kind is ColumnKind.Number or ColumnKind.Money or ColumnKind.Percent;
+    private static string Cls(ReportColumn c, object? v) => IsNum(c) ? $"num nowrap{(v is decimal d && d < 0 ? " text-error" : "")}" : c.Kind is ColumnKind.Date or ColumnKind.DateTime ? "nowrap" : "";
+
+    private void Sort(int i) { if (_sort == i) _desc = !_desc; else { _sort = i; _desc = IsNum(Table!.Columns[i]); } }
+
+    private IEnumerable<object?[]> Rows
+    {
+        get
+        {
+            IEnumerable<object?[]> rows = Table!.Rows;
+            if (_sort >= 0)
+            {
+                var i = _sort;
+                rows = _desc ? rows.OrderByDescending(r => r[i], Comparer.Instance) : rows.OrderBy(r => r[i], Comparer.Instance);
+            }
+            return rows.Take(MaxRows);
+        }
+    }
+
+    /// <summary>So sánh ô: số với số, ngày với ngày, còn lại theo chuỗi; ô trống luôn cuối.</summary>
+    private sealed class Comparer : IComparer<object?>
+    {
+        public static readonly Comparer Instance = new();
+        public int Compare(object? a, object? b)
+        {
+            if (a is null || b is null) return a is null ? (b is null ? 0 : 1) : -1;
+            if (IsNumber(a) && IsNumber(b)) return Convert.ToDecimal(a).CompareTo(Convert.ToDecimal(b));
+            if (a is IComparable ca && a.GetType() == b.GetType()) return ca.CompareTo(b);
+            return string.Compare(a.ToString(), b.ToString(), StringComparison.CurrentCultureIgnoreCase);
+        }
+        private static bool IsNumber(object o) => o is int or long or decimal or double or float or short;
+    }
+}

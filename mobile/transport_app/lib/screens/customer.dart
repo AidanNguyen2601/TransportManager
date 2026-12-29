@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import '../i18n.dart';
+import 'package:flutter/material.dart' hide Thumb;
 import 'package:flutter/services.dart';
 
 import '../api.dart';
@@ -19,21 +20,21 @@ class _CustomerHomeState extends State<CustomerHome> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(['Trang chủ', 'Đơn hàng', 'Báo giá', 'Công nợ', 'Tài khoản'][_tab]), actions: const [BellButton()]),
+        appBar: AppBar(title: Text([tr('Trang chủ'), tr('Đơn hàng'), tr('Báo giá'), tr('Công nợ'), tr('Tài khoản')][_tab]), actions: const [BellButton()]),
         body: switch (_tab) {
           0 => _Overview(onTab: (i) => setState(() => _tab = i)),
           1 => const _Orders(),
           2 => const _Quotes(),
-          3 => const _Statements(),
-          _ => const AccountScreen(),
+          3 => _Statements(),
+          _ => AccountScreen(),
         },
         floatingActionButton: _tab > 1
             ? null
             : FloatingActionButton.extended(
-                icon: const Icon(Icons.add),
-                label: const Text('Gửi hàng'),
+                icon: Icon(Icons.add),
+                label: Text(tr('Gửi hàng')),
                 onPressed: () async {
-                  final id = await go<String>(context, const NewOrderScreen());
+                  final id = await go<String>(context, NewOrderScreen());
                   if (id != null && context.mounted) {
                     setState(() => _tab = 1);
                     await go(context, CustomerOrderScreen(id: id));
@@ -43,12 +44,12 @@ class _CustomerHomeState extends State<CustomerHome> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Trang chủ'),
-            NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'Đơn hàng'),
-            NavigationDestination(icon: Icon(Icons.request_quote_outlined), selectedIcon: Icon(Icons.request_quote), label: 'Báo giá'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Công nợ'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Tài khoản'),
+          destinations: [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: tr('Trang chủ')),
+            NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: tr('Đơn hàng')),
+            NavigationDestination(icon: Icon(Icons.request_quote_outlined), selectedIcon: Icon(Icons.request_quote), label: tr('Báo giá')),
+            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: tr('Công nợ')),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: tr('Tài khoản')),
           ],
         ),
       );
@@ -66,14 +67,14 @@ class _Overview extends StatelessWidget {
           final overdue = numOf(d['overdue']);
           return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
             StatGrid(children: [
-              Stat('${d['openOrders']}', 'Đơn đang xử lý', onTap: () => onTab(1)),
-              Stat('${d['waitingQuotes']}', 'Báo giá chờ trả lời', color: numOf(d['waitingQuotes']) > 0 ? Colors.orange.shade800 : null, onTap: () => onTab(2)),
-              Stat(money(d['outstanding']), overdue > 0 ? 'Cần thanh toán, quá hạn ${money(overdue)}' : 'Cần thanh toán', color: overdue > 0 ? Colors.red.shade700 : null, onTap: () => onTab(3)),
+              Stat('${d['openOrders']}', tr('Đơn đang xử lý'), onTap: () => onTab(1)),
+              Stat('${d['waitingQuotes']}', tr('Báo giá chờ trả lời'), color: numOf(d['waitingQuotes']) > 0 ? Colors.orange.shade800 : null, onTap: () => onTab(2)),
+              Stat(money(d['outstanding']), overdue > 0 ? trf('Cần thanh toán, quá hạn {0}', [money(overdue)]) : tr('Cần thanh toán'), color: overdue > 0 ? Colors.red.shade700 : null, onTap: () => onTab(3)),
             ]),
             const SizedBox(height: 16),
-            const Text('Đơn đang vận chuyển', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(tr('Đơn đang vận chuyển'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(height: 8),
-            if (orders.isEmpty) const Text('Chưa có đơn nào.', style: TextStyle(color: Colors.black54)),
+            if (orders.isEmpty) Text(tr('Chưa có đơn nào.'), style: TextStyle(color: Colors.black54)),
             for (final o in orders) OrderCard(o, onTap: () async { await go(context, CustomerOrderScreen(id: '${o['id']}')); await reload(); }),
           ]);
         },
@@ -108,9 +109,9 @@ class OrderCard extends StatelessWidget {
             const SizedBox(height: 6),
             if (showCustomer) Text('${o['customerName']}', style: const TextStyle(fontWeight: FontWeight.w600)),
             Text('${o['from']} → ${o['to']}'),
-            Text('${o['packages']} kiện · ${qty(o['grossKg'])} kg · ${qty(o['cbm'])} m³', style: const TextStyle(color: Colors.black54, fontSize: 13)),
+            Text(trf('{0} kiện · {1} kg · {2} m³', [o['packages'], qty(o['grossKg']), qty(o['cbm'])]), style: const TextStyle(color: Colors.black54, fontSize: 13)),
             Text(
-              o['deliveredAt'] != null ? 'Đã giao ${hm(o['deliveredAt'])}' : o['deliveryDue'] == null ? 'Chưa hẹn giờ giao' : '${isLate ? 'Trễ hẹn' : 'Hẹn giao'} ${hm(o['deliveryDue'])}',
+              o['deliveredAt'] != null ? trf('Đã giao {0}', [hm(o['deliveredAt'])]) : o['deliveryDue'] == null ? tr('Chưa hẹn giờ giao') : '${isLate ? tr('Trễ hẹn') : tr('Hẹn giao')} ${hm(o['deliveryDue'])}',
               style: TextStyle(color: isLate ? Colors.red.shade700 : Colors.black54, fontSize: 13),
             ),
             ?trailing,
@@ -136,12 +137,12 @@ class _OrdersState extends State<_Orders> {
   Widget build(BuildContext context) => Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: TextField(textInputAction: TextInputAction.search, onSubmitted: (s) => setState(() => _search = s.trim()), decoration: const InputDecoration(hintText: 'Tìm số đơn, PO, tên hàng', prefixIcon: Icon(Icons.search), isDense: true)),
+          child: TextField(textInputAction: TextInputAction.search, onSubmitted: (s) => setState(() => _search = s.trim()), decoration: InputDecoration(hintText: tr('Tìm số đơn, PO, tên hàng'), prefixIcon: Icon(Icons.search), isDense: true)),
         ),
         Padding(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(8),
           child: SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: true, label: Text('Đang xử lý')), ButtonSegment(value: false, label: Text('Tất cả'))],
+            segments: [ButtonSegment(value: true, label: Text(tr('Đang xử lý'))), ButtonSegment(value: false, label: Text(tr('Tất cả')))],
             selected: {_open},
             onSelectionChanged: (s) => setState(() => _open = s.first),
           ),
@@ -152,7 +153,7 @@ class _OrdersState extends State<_Orders> {
             load: () async => await api.get('/customer/orders', {'open': '$_open', if (_search.isNotEmpty) 'search': _search}) as Map,
             builder: (context, d, reload) {
               final items = (d['items'] as List).cast<Map>();
-              if (items.isEmpty) return const EmptyState('Không có đơn nào.', icon: Icons.inventory_2_outlined);
+              if (items.isEmpty) return EmptyState(tr('Không có đơn nào.'), icon: Icons.inventory_2_outlined);
               return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 90), children: [
                 for (final o in items) OrderCard(o, onTap: () async { await go(context, CustomerOrderScreen(id: '${o['id']}')); await reload(); }),
               ]);
@@ -167,14 +168,14 @@ class CustomerOrderScreen extends StatelessWidget {
   final String id;
 
   Future<void> _cancel(BuildContext context, Future<void> Function() reload) async {
-    final r = await promptDialog(context, 'Huỷ yêu cầu', 'Lý do', yes: 'Huỷ yêu cầu');
+    final r = await promptDialog(context, tr('Huỷ yêu cầu'), tr('Lý do'), yes: tr('Huỷ yêu cầu'));
     if (r == null || !context.mounted) return;
-    if (await runAction(context, () => api.post('/customer/orders/$id/cancel', {'reason': r}), success: 'Đã huỷ yêu cầu')) await reload();
+    if (await runAction(context, () => api.post('/customer/orders/$id/cancel', {'reason': r}), success: tr('Đã huỷ yêu cầu'))) await reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết đơn hàng')),
+        appBar: AppBar(title: Text(tr('Chi tiết đơn hàng'))),
         body: AsyncView<Map>(
           load: () async => await api.get('/customer/orders/$id') as Map,
           builder: (context, o, reload) {
@@ -187,61 +188,61 @@ class CustomerOrderScreen extends StatelessWidget {
             final pod = (o['pod'] as List).cast<Map>();
             return ListView(padding: const EdgeInsets.all(12), children: [
               Section('${o['code']}', action: Tag(label, color), children: [
-                InfoRow('Phương thức', '${o['modeName']}'),
-                InfoRow('Từ', '${o['from']}\n${o['pickupAddress']}'),
-                InfoRow('Đến', '${o['to']}\n${o['deliveryAddress']}'),
-                InfoRow('Người nhận', '${o['consigneeName'] ?? ''} ${o['consigneePhone'] ?? ''}'),
-                InfoRow('Hàng', '${o['cargoDescription']} · ${o['packages']} kiện · ${qty(o['grossKg'])} kg · ${qty(o['cbm'])} m³'),
-                InfoRow('Tính cước', '${qty(o['chargeableQty'])} ${o['unit']}'),
-                InfoRow('Số PO', o['customerRef'] as String?),
-                InfoRow('Hẹn giao', o['deliveryDue'] == null ? null : '${hm(o['deliveryDue'])}${o['late'] == true ? ' (trễ hẹn)' : ''}'),
-                InfoRow('Lý do huỷ', o['cancelReason'] as String?),
+                InfoRow(tr('Phương thức'), '${o['modeName']}'),
+                InfoRow(tr('Từ'), '${o['from']}\n${o['pickupAddress']}'),
+                InfoRow(tr('Đến'), '${o['to']}\n${o['deliveryAddress']}'),
+                InfoRow(tr('Người nhận'), '${o['consigneeName'] ?? ''} ${o['consigneePhone'] ?? ''}'),
+                InfoRow(tr('Hàng'), '${o['cargoDescription']} · ${trf('{0} kiện · {1} kg · {2} m³', [o['packages'], qty(o['grossKg']), qty(o['cbm'])])}'),
+                InfoRow(tr('Tính cước'), '${qty(o['chargeableQty'])} ${o['unit']}'),
+                InfoRow(tr('Số PO'), o['customerRef'] as String?),
+                InfoRow(tr('Hẹn giao'), o['deliveryDue'] == null ? null : '${hm(o['deliveryDue'])}${o['late'] == true ? tr(' (trễ hẹn)') : ''}'),
+                InfoRow(tr('Lý do huỷ'), o['cancelReason'] as String?),
                 Row(children: [
-                  Expanded(child: InfoRow('Mã tra cứu', '${o['trackingCode']}', strong: true)),
+                  Expanded(child: InfoRow(tr('Mã tra cứu'), '${o['trackingCode']}', strong: true)),
                   IconButton(
-                    tooltip: 'Sao chép mã',
+                    tooltip: tr('Sao chép mã'),
                     icon: const Icon(Icons.copy, size: 18),
                     onPressed: () async {
                       final m = ScaffoldMessenger.of(context);
                       await Clipboard.setData(ClipboardData(text: '${o['trackingCode']}'));
-                      m.showSnackBar(const SnackBar(content: Text('Đã sao chép. Gửi mã này cho người nhận để tra cứu.')));
+                      m.showSnackBar(SnackBar(content: Text(tr('Đã sao chép. Gửi mã này cho người nhận để tra cứu.'))));
                     },
                   ),
                 ]),
-                if (o['status'] == 'Requested') OutlinedButton(onPressed: () => _cancel(context, reload), child: const Text('Huỷ yêu cầu')),
+                if (o['status'] == 'Requested') OutlinedButton(onPressed: () => _cancel(context, reload), child: Text(tr('Huỷ yêu cầu'))),
               ]),
               if (live.isNotEmpty)
-                Section('Xe đang chở hàng', children: [
+                Section(tr('Xe đang chở hàng'), children: [
                   InfoRow('Xe', '${live.first['plate']}'),
-                  InfoRow('Tài xế', '${live.first['driverName'] ?? ''}'),
-                  InfoRow('Cập nhật', hm(live.first['positionAt'])),
+                  InfoRow(tr('Tài xế'), '${live.first['driverName'] ?? ''}'),
+                  InfoRow(tr('Cập nhật'), hm(live.first['positionAt'])),
                   Wrap(spacing: 8, children: [
-                    OutlinedButton.icon(onPressed: () => openUri(context, mapPoint(live.first['tripLat'], live.first['tripLng'])), icon: const Icon(Icons.map_outlined), label: const Text('Xem vị trí')),
-                    if (live.first['driverPhone'] != null) OutlinedButton.icon(onPressed: () => openUri(context, Uri(scheme: 'tel', path: '${live.first['driverPhone']}')), icon: const Icon(Icons.call), label: const Text('Gọi tài xế')),
+                    OutlinedButton.icon(onPressed: () => openUri(context, mapPoint(live.first['tripLat'], live.first['tripLng'])), icon: const Icon(Icons.map_outlined), label: Text(tr('Xem vị trí'))),
+                    if (live.first['driverPhone'] != null) OutlinedButton.icon(onPressed: () => openUri(context, Uri(scheme: 'tel', path: '${live.first['driverPhone']}')), icon: const Icon(Icons.call), label: Text(tr('Gọi tài xế'))),
                   ]),
                 ]),
               if (ship != null)
-                Section('Vận chuyển quốc tế', children: [
-                  InfoRow('Vận đơn', [ship['masterNo'], ship['houseNo']].where((x) => x != null).join(' / ')),
-                  InfoRow('Tàu / chuyến bay', '${ship['vesselFlight'] ?? ''} ${ship['voyage'] ?? ''}'),
-                  InfoRow('Khởi hành', '${hm(ship['atd'] ?? ship['etd'])}${ship['atd'] == null ? ' (dự kiến)' : ''}'),
-                  InfoRow('Đến', '${hm(ship['ata'] ?? ship['eta'])}${ship['ata'] == null ? ' (dự kiến)' : ''}'),
+                Section(tr('Vận chuyển quốc tế'), children: [
+                  InfoRow(tr('Vận đơn'), [ship['masterNo'], ship['houseNo']].where((x) => x != null).join(' / ')),
+                  InfoRow(tr('Tàu / chuyến bay'), '${ship['vesselFlight'] ?? ''} ${ship['voyage'] ?? ''}'),
+                  InfoRow(tr('Khởi hành'), '${hm(ship['atd'] ?? ship['etd'])}${ship['atd'] == null ? tr(' (dự kiến)') : ''}'),
+                  InfoRow(tr('Đến'), '${hm(ship['ata'] ?? ship['eta'])}${ship['ata'] == null ? tr(' (dự kiến)') : ''}'),
                   InfoRow('Container', (ship['containers'] as List).join(', ')),
                 ]),
               if (docs.isNotEmpty || files.isNotEmpty)
-                Section('Chứng từ', children: [
+                Section(tr('Chứng từ'), children: [
                   for (final d in docs) ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.description_outlined), title: Text('${d['name']}'), subtitle: Text('${d['fileName']}'), onTap: () => openUri(context, api.fileUri('${d['attachmentId']}'))),
                   for (final f in files) ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.attach_file), title: Text('${f['fileName']}'), onTap: () => openUri(context, api.fileUri('${f['id']}'))),
                 ]),
-              if (pod.isNotEmpty) Section('Ảnh và chữ ký giao hàng', children: [Wrap(spacing: 8, runSpacing: 8, children: [for (final p in pod) Thumb('${p['id']}')])]),
-              Section('Hành trình', children: [
+              if (pod.isNotEmpty) Section(tr('Ảnh và chữ ký giao hàng'), children: [Wrap(spacing: 8, runSpacing: 8, children: [for (final p in pod) Thumb('${p['id']}')])]),
+              Section(tr('Hành trình'), children: [
                 for (final (i, m) in (o['milestones'] as List).cast<Map>().indexed)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     leading: Icon(m['code'] == 'Exception' ? Icons.warning_amber : i == 0 ? Icons.radio_button_checked : Icons.circle_outlined, size: 20, color: m['code'] == 'Exception' ? Colors.red : i == 0 ? Theme.of(context).colorScheme.primary : Colors.black38),
                     title: Text('${m['name']}', style: TextStyle(fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w400)),
-                    subtitle: Text([hm(m['at']), m['place'], m['note']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
+                    subtitle: Text([hm(m['at']), m['place'], m['note']].where((x) => x != null && '$x'.isNotEmpty).join(tr(' · '))),
                   ),
               ]),
             ]);
@@ -277,7 +278,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         'cargoDescription': _cargo.text.trim(), 'packages': _n(_packs).toInt(), 'grossKg': _n(_kg), 'cbm': _n(_cbm), 'containers': _mode == 'SeaFcl' ? _n(_cont).toInt() : 0, 'containerType': _mode == 'SeaFcl' ? '40HC' : null, 'customerRef': _po.text.trim(), 'note': _note.text.trim(),
       }) as Map;
       id = '${r['id']}';
-    }, success: 'Đã gửi yêu cầu. Chúng tôi sẽ xác nhận sớm.');
+    }, success: tr('Đã gửi yêu cầu. Chúng tôi sẽ xác nhận sớm.'));
     if (ok && mounted) Navigator.of(context).pop(id);
   }
 
@@ -302,47 +303,47 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Yêu cầu vận chuyển')),
+        appBar: AppBar(title: Text(tr('Yêu cầu vận chuyển'))),
         body: AsyncView<List>(
           load: () async => await api.get('/locations') as List,
           builder: (context, data, _) {
             final locs = data.cast<Map>();
             return ListView(padding: const EdgeInsets.all(12), children: [
-              Section('Dịch vụ', children: [
+              Section(tr('Dịch vụ'), children: [
                 Wrap(spacing: 8, runSpacing: 4, children: [
                   for (final m in modes.entries)
                     ChoiceChip(avatar: Icon(modeIcon(m.key), size: 18), label: Text(m.value), selected: _mode == m.key, onSelected: (_) => setState(() { _mode = m.key; _from = _to = null; _dir = _intl ? (_dir == 'Domestic' ? 'Export' : _dir) : 'Domestic'; })),
                 ]),
                 if (_intl)
                   Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: SegmentedButton<String>(segments: const [ButtonSegment(value: 'Export', label: Text('Xuất khẩu')), ButtonSegment(value: 'Import', label: Text('Nhập khẩu'))], selected: {_dir}, onSelectionChanged: (s) => setState(() => _dir = s.first)),
+                    padding: EdgeInsets.only(top: 10),
+                    child: SegmentedButton<String>(segments: [ButtonSegment(value: 'Export', label: Text(tr('Xuất khẩu'))), ButtonSegment(value: 'Import', label: Text(tr('Nhập khẩu')))], selected: {_dir}, onSelectionChanged: (s) => setState(() => _dir = s.first)),
                   ),
               ]),
-              Section('Lấy hàng', children: [
+              Section(tr('Lấy hàng'), children: [
                 const SizedBox(height: 4),
-                _place(locs, _intl ? 'Cảng / sân bay / cửa khẩu đi' : 'Kho có sẵn (không bắt buộc)', _from, (v) => setState(() => _from = v)),
-                _text(_pickup, 'Địa chỉ lấy hàng', lines: 2),
-                _pair(_text(_pickName, 'Người giao'), _text(_pickPhone, 'Điện thoại', phone: true)),
+                _place(locs, _intl ? tr('Cảng / sân bay / cửa khẩu đi') : tr('Kho có sẵn (không bắt buộc)'), _from, (v) => setState(() => _from = v)),
+                _text(_pickup, tr('Địa chỉ lấy hàng'), lines: 2),
+                _pair(_text(_pickName, tr('Người giao')), _text(_pickPhone, tr('Điện thoại'), phone: true)),
                 const SizedBox(height: 12),
-                DateTimeField(label: 'Giờ lấy hàng', value: _at, onChanged: (d) => setState(() => _at = d)),
+                DateTimeField(label: tr('Giờ lấy hàng'), value: _at, onChanged: (d) => setState(() => _at = d)),
               ]),
-              Section('Giao hàng', children: [
+              Section(tr('Giao hàng'), children: [
                 const SizedBox(height: 4),
-                _place(locs, _intl ? 'Cảng / sân bay / cửa khẩu đến' : 'Kho có sẵn (không bắt buộc)', _to, (v) => setState(() => _to = v)),
-                _text(_drop, 'Địa chỉ giao hàng', lines: 2),
-                _pair(_text(_dropName, 'Người nhận'), _text(_dropPhone, 'Điện thoại', phone: true)),
+                _place(locs, _intl ? tr('Cảng / sân bay / cửa khẩu đến') : tr('Kho có sẵn (không bắt buộc)'), _to, (v) => setState(() => _to = v)),
+                _text(_drop, tr('Địa chỉ giao hàng'), lines: 2),
+                _pair(_text(_dropName, tr('Người nhận')), _text(_dropPhone, tr('Điện thoại'), phone: true)),
                 const SizedBox(height: 12),
-                DateTimeField(label: 'Cần giao trước', value: _due, onChanged: (d) => setState(() => _due = d)),
+                DateTimeField(label: tr('Cần giao trước'), value: _due, onChanged: (d) => setState(() => _due = d)),
               ]),
-              Section('Hàng hoá', children: [
-                _text(_cargo, 'Tên hàng'),
-                _pair(_text(_packs, 'Số kiện', number: true), _text(_kg, 'Tổng kg', number: true)),
-                _pair(_text(_cbm, 'Tổng m³', number: true), _mode == 'SeaFcl' ? _text(_cont, 'Số container 40HC', number: true) : _text(_po, 'Số PO')),
-                if (_mode == 'SeaFcl') _text(_po, 'Số PO'),
-                _text(_note, 'Ghi chú', lines: 2),
+              Section(tr('Hàng hoá'), children: [
+                _text(_cargo, tr('Tên hàng')),
+                _pair(_text(_packs, tr('Số kiện'), number: true), _text(_kg, tr('Tổng kg'), number: true)),
+                _pair(_text(_cbm, tr('Tổng m³'), number: true), _mode == 'SeaFcl' ? _text(_cont, tr('Số container 40HC'), number: true) : _text(_po, tr('Số PO'))),
+                if (_mode == 'SeaFcl') _text(_po, tr('Số PO')),
+                _text(_note, tr('Ghi chú'), lines: 2),
               ]),
-              BusyButton(label: 'Gửi yêu cầu', onPressed: _send),
+              BusyButton(label: tr('Gửi yêu cầu'), onPressed: _send),
             ]);
           },
         ),
@@ -357,7 +358,7 @@ class _Quotes extends StatelessWidget {
         load: () async => await api.get('/customer/quotes') as Map,
         builder: (context, d, reload) {
           final items = (d['items'] as List).cast<Map>();
-          if (items.isEmpty) return const EmptyState('Chưa có báo giá.', icon: Icons.request_quote_outlined);
+          if (items.isEmpty) return EmptyState(tr('Chưa có báo giá.'), icon: Icons.request_quote_outlined);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final q in items)
               Card(
@@ -365,7 +366,7 @@ class _Quotes extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(modeIcon(q['mode'])),
                   title: Text('${q['code']} · ${money(q['totalVnd'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${q['from']} → ${q['to']}\nHiệu lực đến ${dmy(q['validUntil'])}'),
+                  subtitle: Text('${q['from']} → ${q['to']}\n${trf('Hiệu lực đến {0}', [dmy(q['validUntil'])])}'),
                   isThreeLine: true,
                   trailing: Tag(quoteStatus(q['status']).$1, quoteStatus(q['status']).$2),
                   onTap: () async { await go(context, QuoteScreen(id: '${q['id']}')); await reload(); },
@@ -382,19 +383,19 @@ class QuoteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Báo giá')),
+        appBar: AppBar(title: Text(tr('Báo giá'))),
         body: AsyncView<Map>(
           load: () async => await api.get('/customer/quotes/$id') as Map,
           builder: (context, q, reload) => ListView(padding: const EdgeInsets.all(12), children: [
             Section('${q['code']}', action: Tag(quoteStatus(q['status']).$1, quoteStatus(q['status']).$2), children: [
-              InfoRow('Dịch vụ', '${q['modeName']}'),
-              InfoRow('Tuyến', '${q['from']} → ${q['to']}'),
-              InfoRow('Hàng', '${q['cargoDescription']} · ${qty(q['grossKg'])} kg · ${qty(q['cbm'])} m³'),
-              InfoRow('Tính cước', '${qty(q['chargeableQty'])} ${q['unit']}'),
-              InfoRow('Thời gian', q['transitDays'] == null ? null : '${q['transitDays']} ngày'),
-              InfoRow('Hiệu lực đến', dmy(q['validUntil'])),
+              InfoRow(tr('Dịch vụ'), '${q['modeName']}'),
+              InfoRow(tr('Tuyến'), '${q['from']} → ${q['to']}'),
+              InfoRow(tr('Hàng'), '${q['cargoDescription']} · ${qty(q['grossKg'])} kg · ${qty(q['cbm'])} m³'),
+              InfoRow(tr('Tính cước'), '${qty(q['chargeableQty'])} ${q['unit']}'),
+              InfoRow(tr('Thời gian'), q['transitDays'] == null ? null : trf('{0} ngày', [q['transitDays']])),
+              InfoRow(tr('Hiệu lực đến'), dmy(q['validUntil'])),
             ]),
-            Section('Chi phí', children: [
+            Section(tr('Chi phí'), children: [
               for (final l in (q['lines'] as List).cast<Map>())
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
@@ -404,18 +405,18 @@ class QuoteScreen extends StatelessWidget {
                   ]),
                 ),
               const Divider(),
-              Row(children: [const Expanded(child: Text('Tổng gồm VAT', style: TextStyle(fontWeight: FontWeight.w700))), Text(money(q['totalVnd']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))]),
+              Row(children: [Expanded(child: Text(tr('Tổng gồm VAT'), style: TextStyle(fontWeight: FontWeight.w700))), Text(money(q['totalVnd']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18))]),
               if (q['terms'] != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${q['terms']}', style: const TextStyle(color: Colors.black54, fontSize: 13))),
             ]),
             if (q['status'] == 'Sent') ...[
               BusyButton(
-                label: 'Đồng ý, đặt vận chuyển',
+                label: tr('Đồng ý, đặt vận chuyển'),
                 icon: Icons.check,
                 onPressed: () async {
-                  if (!await confirmDialog(context, 'Đồng ý báo giá ${money(q['totalVnd'])} và tạo đơn hàng?')) return;
+                  if (!await confirmDialog(context, trf('Đồng ý báo giá {0} và tạo đơn hàng?', [money(q['totalVnd'])]))) return;
                   if (!context.mounted) return;
                   String? order;
-                  if (await runAction(context, () async => order = '${(await api.post('/customer/quotes/$id/accept') as Map)['orderId']}', success: 'Đã tạo đơn hàng') && context.mounted) {
+                  if (await runAction(context, () async => order = '${(await api.post('/customer/quotes/$id/accept') as Map)['orderId']}', success: tr('Đã tạo đơn hàng')) && context.mounted) {
                     await reload();
                     if (context.mounted) await go(context, CustomerOrderScreen(id: order!));
                   }
@@ -424,13 +425,13 @@ class QuoteScreen extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
-                  final r = await promptDialog(context, 'Từ chối báo giá', 'Lý do (không bắt buộc)');
+                  final r = await promptDialog(context, tr('Từ chối báo giá'), tr('Lý do (không bắt buộc)'));
                   if (r != null && context.mounted && await runAction(context, () => api.post('/customer/quotes/$id/reject', {'reason': r}))) await reload();
                 },
-                child: const Text('Từ chối'),
+                child: Text(tr('Từ chối')),
               ),
             ],
-            if (q['orderId'] != null) BusyButton(label: 'Mở đơn hàng', onPressed: () async => go(context, CustomerOrderScreen(id: '${q['orderId']}'))),
+            if (q['orderId'] != null) BusyButton(label: tr('Mở đơn hàng'), onPressed: () async => go(context, CustomerOrderScreen(id: '${q['orderId']}'))),
           ]),
         ),
       );
@@ -444,14 +445,14 @@ class _Statements extends StatelessWidget {
         load: () async => await api.get('/customer/statements') as Map,
         builder: (context, d, reload) {
           final items = (d['items'] as List).cast<Map>();
-          if (items.isEmpty) return const EmptyState('Chưa có bảng kê.', icon: Icons.receipt_long_outlined);
+          if (items.isEmpty) return EmptyState(tr('Chưa có bảng kê.'), icon: Icons.receipt_long_outlined);
           return ListView(padding: const EdgeInsets.all(12), children: [
             for (final s in items)
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   title: Text('${s['code']} · ${money(s['total'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(numOf(s['remaining']) > 0 ? 'Còn ${money(s['remaining'])}, hạn ${dmy(s['dueDate'])}${s['hasPending'] == true ? '\nĐang chờ đối soát' : ''}' : 'Ngày ${dmy(s['date'])}'),
+                  subtitle: Text(numOf(s['remaining']) > 0 ? '${trf('Còn {0}, hạn {1}', [money(s['remaining']), dmy(s['dueDate'])])}${s['hasPending'] == true ? tr('\nĐang chờ đối soát') : ''}' : trf('Ngày {0}', [dmy(s['date'])])),
                   trailing: Tag(statementStatus(s['status'], s['overdue'] == true).$1, statementStatus(s['status'], s['overdue'] == true).$2),
                   onTap: () async { await go(context, StatementScreen(id: '${s['id']}')); await reload(); },
                 ),
@@ -466,14 +467,14 @@ class StatementScreen extends StatelessWidget {
   final String id;
 
   Future<void> _report(BuildContext context, Map s, Future<void> Function() reload) async {
-    final ref = await promptDialog(context, 'Đã chuyển ${money(s['remaining'])}', 'Mã giao dịch ngân hàng (không bắt buộc)', yes: 'Báo đã chuyển');
+    final ref = await promptDialog(context, trf('Đã chuyển {0}', [money(s['remaining'])]), tr('Mã giao dịch ngân hàng (không bắt buộc)'), yes: tr('Báo đã chuyển'));
     if (ref == null || !context.mounted) return;
-    if (await runAction(context, () => api.post('/customer/statements/$id/report-payment', {'amount': s['remaining'], 'reference': ref}), success: 'Đã gửi. Kế toán sẽ đối soát và xác nhận.')) await reload();
+    if (await runAction(context, () => api.post('/customer/statements/$id/report-payment', {'amount': s['remaining'], 'reference': ref}), success: tr('Đã gửi. Kế toán sẽ đối soát và xác nhận.'))) await reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Bảng kê')),
+        appBar: AppBar(title: Text(tr('Bảng kê'))),
         body: AsyncView<Map>(
           load: () async => await api.get('/customer/statements/$id') as Map,
           builder: (context, s, reload) {
@@ -483,27 +484,27 @@ class StatementScreen extends StatelessWidget {
             final st = statementStatus(s['status'], s['overdue'] == true);
             return ListView(padding: const EdgeInsets.all(12), children: [
               Section('${s['code']}', action: Tag(st.$1, st.$2), children: [
-                InfoRow('Ngày', dmy(s['date'])),
-                InfoRow('Hạn thanh toán', dmy(s['dueDate'])),
-                InfoRow('Số hoá đơn', s['externalInvoiceNo'] as String?),
-                InfoRow('Tổng gồm VAT', money(s['total'])),
-                InfoRow('Đã trả', money(s['paid'])),
-                InfoRow('Còn lại', money(s['remaining']), strong: true),
+                InfoRow(tr('Ngày'), dmy(s['date'])),
+                InfoRow(tr('Hạn thanh toán'), dmy(s['dueDate'])),
+                InfoRow(tr('Số hoá đơn'), s['externalInvoiceNo'] as String?),
+                InfoRow(tr('Tổng gồm VAT'), money(s['total'])),
+                InfoRow(tr('Đã trả'), money(s['paid'])),
+                InfoRow(tr('Còn lại'), money(s['remaining']), strong: true),
               ]),
               if (qr != null)
-                Section('Thanh toán bằng mã VietQR', children: [
+                Section(tr('Thanh toán bằng mã VietQR'), children: [
                   Center(child: AuthImage(api.apiUrl('/customer/statements/$id/qr.png'), size: 230, fit: BoxFit.contain)),
-                  InfoRow('Ngân hàng', '${qr['bankName']} · ${qr['accountNo']}'),
-                  InfoRow('Chủ tài khoản', '${qr['accountName']}'),
-                  InfoRow('Nội dung', '${qr['content']}', strong: true),
+                  InfoRow(tr('Ngân hàng'), '${qr['bankName']} · ${qr['accountNo']}'),
+                  InfoRow(tr('Chủ tài khoản'), '${qr['accountName']}'),
+                  InfoRow(tr('Nội dung'), '${qr['content']}', strong: true),
                   const SizedBox(height: 8),
-                  pending ? const Text('Khoản chuyển của bạn đang chờ kế toán xác nhận.', style: TextStyle(color: Colors.black54)) : BusyButton(label: 'Tôi đã chuyển khoản', onPressed: () => _report(context, s, reload)),
+                  pending ? Text(tr('Khoản chuyển của bạn đang chờ kế toán xác nhận.'), style: TextStyle(color: Colors.black54)) : BusyButton(label: tr('Tôi đã chuyển khoản'), onPressed: () => _report(context, s, reload)),
                 ]),
               if (pays.isNotEmpty)
-                Section('Các lần thanh toán', children: [
-                  for (final p in pays) ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(money(p['amount'])), subtitle: Text([dmy(p['paidOn']), p['reference'], p['rejectReason']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')), trailing: Text(switch ('${p['status']}') { 'Pending' => 'Chờ xác nhận', 'Confirmed' => 'Đã nhận', _ => 'Từ chối' })),
+                Section(tr('Các lần thanh toán'), children: [
+                  for (final p in pays) ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(money(p['amount'])), subtitle: Text([dmy(p['paidOn']), p['reference'], p['rejectReason']].where((x) => x != null && '$x'.isNotEmpty).join(tr(' · '))), trailing: Text(switch ('${p['status']}') { 'Pending' => tr('Chờ xác nhận'), 'Confirmed' => tr('Đã nhận'), _ => tr('Từ chối') })),
                 ]),
-              Section('Chi tiết', children: [
+              Section(tr('Chi tiết'), children: [
                 for (final l in (s['lines'] as List).cast<Map>())
                   ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text('${l['description']}'), subtitle: Text('${l['orderCode'] ?? ''} · ${dmy(l['date'])}'), trailing: Text(money(numOf(l['amountVnd']) + numOf(l['vatVnd'])))),
               ]),

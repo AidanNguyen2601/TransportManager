@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,7 @@ import 'login.dart';
 
 Future<void> signOut(BuildContext context) async {
   final nav = Navigator.of(context);
-  await api.logout();
+  await api.signOut();
   nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
 }
 
@@ -23,7 +24,7 @@ class AccountScreen extends StatelessWidget {
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
             title: Text('${api.user?['fullName'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${api.user?['userName'] ?? ''} · ${switch (api.kind) { 'Driver' => 'Tài xế', 'Customer' => 'Khách hàng', _ => 'Nhân viên' }}'),
+            subtitle: Text('${api.user?['userName'] ?? ''} · ${switch (api.kind) { 'Driver' => tr('Tài xế'), 'Customer' => tr('Khách hàng'), _ => tr('Nhân viên') }}'),
           ),
         ),
         const SizedBox(height: 8),
@@ -33,7 +34,7 @@ class AccountScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.support_agent),
               title: Text('${c['name']}'),
-              subtitle: Text('Tổng đài ${c['hotline'] ?? '—'}'),
+              subtitle: Text(trf('Tổng đài {0}', [c['hotline'] ?? '—'])),
               onTap: c['hotline'] == null ? null : () => openUri(context, Uri(scheme: 'tel', path: '${c['hotline']}'.replaceAll(' ', ''))),
             ),
           ),
@@ -41,9 +42,10 @@ class AccountScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Card(
           child: Column(children: [
-            ListTile(leading: const Icon(Icons.lock_reset), title: const Text('Đổi mật khẩu'), trailing: const Icon(Icons.chevron_right), onTap: () => go(context, const ChangePasswordScreen())),
+            ListTile(leading: const Icon(Icons.language), title: Text(tr('Ngôn ngữ')), trailing: const LanguageSwitch()),
+            ListTile(leading: const Icon(Icons.lock_reset), title: Text(tr('Đổi mật khẩu')), trailing: const Icon(Icons.chevron_right), onTap: () => go(context, const ChangePasswordScreen())),
             const Divider(height: 1),
-            ListTile(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => signOut(context)),
+            ListTile(leading: const Icon(Icons.logout), title: Text(tr('Đăng xuất')), onTap: () => signOut(context)),
           ]),
         ),
       ]);
@@ -79,25 +81,25 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   Future<void> _save() async {
     if (_new.text != _again.text) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hai lần nhập mật khẩu mới không giống nhau.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Hai lần nhập mật khẩu mới không giống nhau.'))));
       return;
     }
-    final ok = await runAction(context, () => api.post('/me/password', {'currentPassword': _old.text, 'newPassword': _new.text}), success: 'Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.');
+    final ok = await runAction(context, () => api.post('/me/password', {'currentPassword': _old.text, 'newPassword': _new.text}), success: tr('Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.'));
     if (ok && mounted) await signOut(context);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Đổi mật khẩu')),
+        appBar: AppBar(title: Text(tr('Đổi mật khẩu'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          if (widget.firstLogin) const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Lần đăng nhập đầu tiên: đặt mật khẩu mới để tiếp tục.')),
-          TextField(controller: _old, obscureText: true, decoration: const InputDecoration(labelText: 'Mật khẩu hiện tại')),
+          if (widget.firstLogin) Padding(padding: EdgeInsets.only(bottom: 16), child: Text(tr('Lần đăng nhập đầu tiên: đặt mật khẩu mới để tiếp tục.'))),
+          TextField(controller: _old, obscureText: true, decoration: InputDecoration(labelText: tr('Mật khẩu hiện tại'))),
           const SizedBox(height: 12),
-          TextField(controller: _new, obscureText: true, decoration: const InputDecoration(labelText: 'Mật khẩu mới', helperText: 'Từ 8 ký tự, có chữ và số')),
+          TextField(controller: _new, obscureText: true, decoration: InputDecoration(labelText: tr('Mật khẩu mới'), helperText: tr('Từ 8 ký tự, có chữ và số'))),
           const SizedBox(height: 12),
-          TextField(controller: _again, obscureText: true, decoration: const InputDecoration(labelText: 'Nhập lại mật khẩu mới')),
+          TextField(controller: _again, obscureText: true, decoration: InputDecoration(labelText: tr('Nhập lại mật khẩu mới'))),
           const SizedBox(height: 20),
-          BusyButton(label: 'Lưu mật khẩu', onPressed: _save),
+          BusyButton(label: tr('Lưu mật khẩu'), onPressed: _save),
         ]),
       );
 }
@@ -137,7 +139,7 @@ class _BellButtonState extends State<BellButton> {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: 'Thông báo',
+        tooltip: tr('Thông báo'),
         icon: Badge(isLabelVisible: _n > 0, label: Text('$_n'), child: const Icon(Icons.notifications_outlined)),
         onPressed: () async {
           await go(context, const NotificationsScreen());
@@ -172,16 +174,16 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Thông báo')),
+        appBar: AppBar(title: Text(tr('Thông báo'))),
         body: AsyncView<Map>(
           load: () async => await api.get('/notifications') as Map,
           builder: (context, d, reload) {
             final items = (d['items'] as List).cast<Map>();
-            if (items.isEmpty) return const EmptyState('Chưa có thông báo.', icon: Icons.notifications_none);
+            if (items.isEmpty) return EmptyState(tr('Chưa có thông báo.'), icon: Icons.notifications_none);
             return ListView(children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: () async { if (await runAction(context, () => api.post('/notifications/read-all'))) await reload(); }, child: const Text('Đánh dấu đã đọc tất cả')),
+                child: TextButton(onPressed: () async { if (await runAction(context, () => api.post('/notifications/read-all'))) await reload(); }, child: Text(tr('Đánh dấu đã đọc tất cả'))),
               ),
               for (final n in items)
                 ListTile(

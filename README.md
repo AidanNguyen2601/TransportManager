@@ -28,7 +28,9 @@ Lần build đầu tải bộ Flutter (hơn 1 GB) nên lâu; các lần sau dùn
 |---|---|---|
 | `admin` | Quản trị hệ thống | web, app |
 | `giamdoc` | Xem và điều hành toàn bộ | web, app |
-| `kinhdoanh` | Khách hàng, bảng giá, báo giá, đơn hàng | web, app |
+| `kinhdoanh` | Kinh doanh: khách hàng, bảng giá, báo giá, đơn hàng của khách mình phụ trách (KH001, KH002, KH004, KH005) | web, app |
+| `kinhdoanh2` | Kinh doanh, chỉ thấy khách mình phụ trách (KH003): thử phân quyền theo phạm vi dữ liệu | web, app |
+| `truongkd` | Trưởng phòng kinh doanh: thấy khách của cả phòng, được cấp thêm quyền xem và xuất báo cáo | web, app |
 | `dieuphoi` | Ghép chuyến, giao xe, duyệt chi phí | web, app |
 | `chungtu` | Lô quốc tế, container, chứng từ, hải quan | web, app |
 | `ketoan` | Phí, bảng kê, thanh toán, báo cáo | web, app |
@@ -48,7 +50,9 @@ Tên công ty, người, biển số, số chứng từ và tài khoản ngân h
 | Đội xe | Xe, tài xế, đăng kiểm, bảo hiểm, bằng lái, bảo dưỡng, nhiên liệu so với định mức; nhắc trước 30, 15, 7 ngày |
 | Quốc tế | Lô gom nhiều đơn, vận đơn chủ và thứ cấp, container (kiểm tra ISO 6346), hạn lưu bãi và trả vỏ, bộ chứng từ theo phương thức, tờ khai và phân luồng |
 | Tài chính | Doanh thu, chi phí theo đơn / lô / chuyến, tỷ giá, lãi lỗ từng đơn, bảng kê phải thu phải trả, VietQR, đối soát, tuổi nợ |
-| Báo cáo | Đúng hẹn, doanh thu và lãi gộp theo phương thức, khách hàng, xe |
+| Báo cáo | 18 báo cáo chuẩn (kinh doanh, vận hành, đội xe, quốc tế, tài chính), xuất Excel; báo cáo động viết bằng SQL trên các bộ dữ liệu `report.*` (chỉ đọc) |
+| Quản trị | Phân quyền theo vai trò, theo người (cấp thêm / chặn quyền), theo tính năng và vùng dữ liệu (toàn công ty / phòng ban / của tôi); nhật ký thao tác (thay đổi dữ liệu, đăng nhập, đăng xuất, xem và tải file, xuất Excel, IP) |
+| Giao diện | Menu trái / phải / trên / dưới, thu nhỏ, phím tắt; màu, font, cỡ chữ, sáng tối; lưới chọn 20/50/100 dòng, ẩn hiện, kéo thả, đổi độ rộng cột; trang tổng quan theo widget; tiếng Việt / English; hướng dẫn sử dụng tại `/help` |
 
 ### Khối lượng tính cước
 
@@ -64,6 +68,8 @@ Hệ số nằm ở lớp `Chargeable` (`src/TransportManager.Modules.Sales/Doma
 
 ## Chưa có trong bản này
 
+- Bài hướng dẫn và file Excel xuất ra chỉ có tiếng Việt (web và app có tiếng Anh). Từ điển dịch dùng chung web và app: `tools/i18n`.
+- Báo cáo động cần tài khoản database có quyền tạo role (`CREATEROLE`) khi chạy migration để tạo role chỉ đọc `qlvc_report`. Tài khoản `POSTGRES_USER` của Docker Compose có sẵn quyền này.
 - Chưa kết nối VNACCS, hoá đơn điện tử, thiết bị GPS, lịch tàu và tỷ giá ngân hàng: các số liệu này nhập tay.
 - Chưa kiểm tra giới hạn giờ lái xe liên tục của tài xế.
 - Vị trí xe lấy từ app khi tài xế mở màn hình chuyến. Trình duyệt chỉ cho lấy vị trí qua HTTPS (hoặc localhost), nên trên điện thoại dùng `http://<IP>` thì phần vị trí không hoạt động; bản Android không bị giới hạn này.

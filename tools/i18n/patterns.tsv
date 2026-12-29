@@ -1,0 +1,45 @@
+^([\d.,]+) bản ghi$	{1} records
+^Xin chào, (.+)$	Hello, {1}
+^Hôm nay (.+)$	Today is {1}
+^Từ (\S+) đến (\S+)$	From {1} to {2}
+^Tại ngày (\S+)$	As of {1}
+^Đơn giao trễ từ (\S+) đến (\S+) và đơn đang quá hạn tại thời điểm xem\.$	Orders delivered late from {1} to {2} and open orders past due at view time.
+^Đơn tạo từ (\S+) đến (\S+)\.$	Orders created from {1} to {2}.
+^Không tìm thấy (.+)\.$	{t1} not found.
+^Xe \((\d+)\)$	Vehicles ({1})
+^Tài xế \((\d+)\)$	Drivers ({1})
+^Chưa lên bảng kê \((\d+)\)$	Not yet on a statement ({1})
+^Đơn chờ lập lô \((\d+)\)$	Orders awaiting a shipment ({1})
+^Lập lô từ (\d+) đơn$	Create shipment from {1} orders
+^(\d+) / (\d+) quyền · Phạm vi:\s*$	{1} / {2} permissions · Scope: 
+^Quyền riêng & phạm vi dữ liệu · (\d+)/(\d+) quyền · (.+)$	Individual permissions & data scope · {1}/{2} permissions · {t3}
+^Theo vai trò \((.+)\)$	By role ({t1})
+^(\S+) · (\d+) người dùng · vai trò hệ thống$	{1} · {2} users · system role
+^(\S+) · (\d+) người dùng$	{1} · {2} users
+^Chỉ hiển thị ([\d.,]+) dòng đầu\.$	Showing only the first {1} rows.
+^Hiển thị ([\d.,]+) / ([\d.,]+) dòng\. Xuất Excel để xem đủ\.$	Showing {1} / {2} rows. Export to Excel to see all.
+^Hẹn (\d.*)$	Due {1}
+^Trễ hẹn (\d.*)$	Late {1}
+^Giao (\d.*)$	Delivered {1}
+^Phải thu, quá hạn (.+)$	Receivables, {1} overdue
+^Đúng hẹn: (\d+) / (\d+) đơn có hẹn giao$	On time: {1} / {2} orders with a due date
+^Đơn đã giao · (\d+) đơn tạo mới$	Orders delivered · {1} new orders
+^Lãi gộp (\d.*%)$	Gross margin {1}
+^Tháng (\d\d/\d{4})$	Month {1}
+^(\d+)/(\d+) điểm$	{1}/{2} stops
+^(\d+) khoản$	{1} items
+^Thiếu (\d+)$	Missing {1}
+^Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần\. Thử lại sau (\S+)\.$	The account is temporarily locked after too many wrong passwords. Try again after {1}.
+^(\d+) phút trước$	{1} minutes ago
+^(\d+) giờ trước$	{1} hours ago
+^(\d+) ngày trước$	{1} days ago
+^Hiển thị (\d+) dòng đầu$	Showing first {1} rows
+^Còn (\d+) ngày$	{1} days left
+^\(còn (\d+) ngày\)$	({1} days left)
+^\(quá (\d+) ngày\)$	({1} days overdue)
+^Toggle (.+)$	Toggle {t1}
+^Doanh thu (\d.*)$	Revenue {1}
+^Chi phí (\d.*)$	Cost {1}
+^Xoá (.+)\?$	Delete {1}?
+^(.+) › (.+)$	{t1} › {t2}
+^(.+) · (.+)$	{t1} · {t2}

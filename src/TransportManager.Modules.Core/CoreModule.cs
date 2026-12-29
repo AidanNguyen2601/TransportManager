@@ -18,6 +18,10 @@ public static class CoreModule
         s.AddScoped<MyNotifications>();
         s.AddScoped<AttachmentService>();
         s.AddScoped<AuditQueryService>();
+        s.AddScoped<PreferenceService>();
+        s.AddScoped<IActivityLog, ActivityLog>();
+        s.AddScoped<IDataScope, DataScopeService>();
+        s.AddScoped<CustomReportService>();
         s.AddScoped<PartnerService>();
         s.AddScoped<LocationService>();
         s.AddScoped<CompanyService>();

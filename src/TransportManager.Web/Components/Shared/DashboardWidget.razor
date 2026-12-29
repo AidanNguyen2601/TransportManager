@@ -1,0 +1,145 @@
+@* Một widget của trang Tổng quan. Tự tải dữ liệu theo loại; thiếu quyền thì báo, không lỗi cả trang. *@
+@inject ICurrentUser Me
+@inject IServiceProvider Services
+@switch (W.Type)
+{
+    case DashboardWidgets.Kpi:
+        @if (_snap is null) { <Loading Busy="_busy" /> }
+        else
+        {
+            <div class="stat-row mb-0">
+                <a class="stat stat-info" href="/trips?status=InProgress"><b>@_snap.Running</b><span>Chuyến đang chạy</span></a>
+                <div class="stat stat-success"><b>@_snap.DeliveredToday</b><span>Đơn giao trong ngày</span></div>
+                <a class="@($"stat {(_snap.Late > 0 ? "stat-error" : "stat-success")}")" href="/orders?late=true"><b>@_snap.Late</b><span>Đơn trễ hẹn</span></a>
+                @if (_snap.MonthRevenue is { } r) { <div class="stat stat-info"><b>@Fmt.Money(r)</b><span>Doanh thu đơn giao tháng này</span></div> }
+                @if (_snap.MonthMargin is { } m) { <div class="@($"stat {(m >= 0 ? "stat-success" : "stat-error")}")"><b>@Fmt.Money(m)</b><span>Lãi gộp tháng này</span></div> }
+                @if (_snap.OnTimeRate is { } o) { <div class="@($"stat {(o >= 90 ? "stat-success" : "stat-warning")}")"><b>@o.ToString("0.#")%</b><span>Giao đúng hẹn tháng này</span></div> }
+                @if (_snap.Receivable is { } ar) { <a class="@($"stat {(_snap.Overdue > 0 ? "stat-warning" : "stat-info")}")" href="/finance/receivable"><b>@Fmt.Money(ar)</b><span>Phải thu, quá hạn @Fmt.Money(_snap.Overdue ?? 0)</span></a> }
+            </div>
+        }
+        break;
+    case DashboardWidgets.Todo:
+        @if (_items is null) { <Loading Busy="_busy" /> }
+        else if (_items.Count == 0) { <Empty Text="Không có việc nào." /> }
+        else
+        {
+            <div class="todo-grid">
+                @foreach (var i in _items.OrderByDescending(i => i.Count > 0 && i.Severity != "info").ThenByDescending(i => i.Count))
+                {
+                    <a class="@($"todo todo-{i.Severity} {(i.Count == 0 ? "todo-zero" : "")}")" href="@i.Link"><span class="todo-count">@i.Count</span><span class="todo-label">@i.Label</span></a>
+                }
+            </div>
+        }
+        break;
+    case DashboardWidgets.Running:
+        @if (_running is null) { <Loading Busy="_busy" /> }
+        else if (_running.Count == 0) { <Empty Text="Chưa có đơn nào đang chạy." /> }
+        else
+        {
+            @foreach (var o in _running)
+            {
+                <a class="row-link" href="@($"/orders/{o.Id}")">
+                    <MudIcon Icon="@L.ModeIcon(o.Mode)" Color="Color.Primary" />
+                    <div class="flex-grow-1"><b>@o.Code</b> · @o.CustomerName<br /><small class="muted">@o.From → @o.To</small></div>
+                    <small class="@(o.Late ? "text-error" : "muted") nowrap">@(o.Late ? "Trễ hẹn " : "Hẹn ")@Fmt.T2(o.DeliveryDue)</small>
+                </a>
+            }
+            <div class="mt-2"><MudLink Href="/orders?status=InTransit" Typo="Typo.body2">Xem tất cả</MudLink></div>
+        }
+        break;
+    case DashboardWidgets.Trend:
+        @if (_trend is null) { <Loading Busy="_busy" /> }
+        else
+        {
+            <div class="bars">@foreach (var p in _trend) { <div class="bar-col"><div class="pair"><div class="bar bar-rev" style="height:@H(p.Revenue)" title="@($"Doanh thu {Fmt.Money(p.Revenue)}")"></div><div class="bar bar-cost" style="height:@H(p.Cost)" title="@($"Chi phí {Fmt.Money(p.Cost)}")"></div></div><small><b>@((p.Revenue / 1_000_000).ToString("N0"))</b></small><small class="muted">@(p.Period % 100)/@(p.Period / 100 % 100)</small></div> }</div>
+            <div class="legend mt-2"><span><i class="bar-rev"></i>Doanh thu (triệu đồng)</span><span><i class="bar-cost"></i>Chi phí</span></div>
+        }
+        break;
+    case DashboardWidgets.Report:
+    case DashboardWidgets.Custom:
+        @if (_table is null) { <Loading Busy="_busy" /> }
+        else
+        {
+            <ReportGrid Table="_table" MaxRows="@Rows" />
+            @if (_link is not null) { <div class="mt-2"><MudLink Href="@_link" Typo="Typo.body2">Xem báo cáo đầy đủ</MudLink></div> }
+        }
+        break;
+    case DashboardWidgets.Links:
+        <div class="tiles">
+            @foreach (var i in NavMenu.Build(Me).SelectMany(g => g.Items).Where(i => !i.Href.StartsWith("/settings")).Take(12))
+            {
+                <a class="tile" href="@i.Href"><span class="tile-icon"><MudIcon Icon="@i.Icon" Color="Color.Primary" /></span><span class="tile-label">@i.Title</span></a>
+            }
+        </div>
+        break;
+    case DashboardWidgets.Note:
+        @if (Editing) { <MudTextField T="string" Value="W.Param" ValueChanged="v => NoteChanged.InvokeAsync(v)" Lines="5" Variant="Variant.Outlined" Placeholder="Ghi chú riêng của bạn" DebounceInterval="600" /> }
+        else if (string.IsNullOrWhiteSpace(W.Param)) { <MudText Class="muted">Bấm "Tuỳ chỉnh" để viết ghi chú.</MudText> }
+        else { <div class="prewrap">@W.Param</div> }
+        break;
+    default:
+        <MudText Class="muted">Widget không còn dùng được. Xoá trong chế độ tuỳ chỉnh.</MudText>
+        break;
+}
+@if (_error is not null) { <MudText Typo="Typo.body2" Class="muted">@_error</MudText> }
+@code {
+    [Parameter, EditorRequired] public DashWidget W { get; set; } = default!;
+    [Parameter] public bool Editing { get; set; }
+    [Parameter] public EventCallback<string?> NoteChanged { get; set; }
+
+    private ManagerSnapshot? _snap;
+    private List<DashboardItem>? _items;
+    private List<OrderListItem>? _running;
+    private List<MonthPoint>? _trend;
+    private ReportTable? _table;
+    private string? _link, _error, _loadedFor;
+    private bool _busy;
+    private int Rows => W.Size >= 8 ? 12 : 8;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{W.Type}|{W.Param}";
+        if (_loadedFor == key || W.Type is DashboardWidgets.Note or DashboardWidgets.Links) return;
+        _loadedFor = key;
+        _busy = true; _error = null;
+        try { await LoadAsync(); }
+        catch (ForbiddenException) { _error = "Bạn không có quyền xem nội dung này."; }
+        catch (AppException ex) { _error = ex.Message; }
+        catch (Exception) { _error = "Không tải được dữ liệu. Thử tải lại trang."; }
+        finally { _busy = false; }
+    }
+
+    private T S<T>() where T : notnull => Services.GetRequiredService<T>();
+
+    private async Task LoadAsync()
+    {
+        var today = Fmt.Today; var month = new DateOnly(today.Year, today.Month, 1);
+        switch (W.Type)
+        {
+            case DashboardWidgets.Kpi: _snap = await S<ReportService>().SnapshotAsync(); break;
+            case DashboardWidgets.Todo:
+                var items = new List<DashboardItem>();
+                foreach (var p in S<IEnumerable<IDashboardContributor>>()) { try { items.AddRange(await p.GetAsync(default)); } catch { /* một phân hệ lỗi không làm hỏng widget */ } }
+                _items = items;
+                break;
+            case DashboardWidgets.Running: _running = [.. (await S<OrderService>().ListAsync(null, OrderStatus.InTransit, false, null, null, null, false, 1, 8)).Items]; break;
+            case DashboardWidgets.Trend: _trend = (await S<ReportService>().MonthAsync(Period.Of(today))).Trend; break;
+            case DashboardWidgets.Report:
+                var code = W.Param ?? "";
+                _table = await S<StandardReportService>().RunAsync(code, code is "sales.month" or "fin.cash" ? new DateOnly(today.Year, 1, 1) : month, today);
+                _link = $"/reports/{code}";
+                break;
+            case DashboardWidgets.Custom:
+                var id = Guid.TryParse(W.Param, out var g) ? g : Guid.Empty;
+                var svc = S<CustomReportService>();
+                var r = await svc.GetAsync(id);
+                var values = new Dictionary<string, string?>();
+                ParamInputs.Defaults(r.Params, values);
+                _table = await svc.RunAsync(id, values);
+                _link = $"/reports/custom/{id}";
+                break;
+        }
+    }
+
+    private string H(decimal v) { var max = _trend!.Max(p => Math.Max(p.Revenue, p.Cost)); return max <= 0 ? "0" : FormattableString.Invariant($"{v * 100 / max:0.#}%"); }
+}

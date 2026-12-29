@@ -12,15 +12,20 @@
         <MudTextField T="string" Value="_search" ValueChanged="s => { _search = s; _page = 1; return Reload(); }" Placeholder="Vùng, đối tác" Variant="Variant.Outlined" Margin="Margin.Dense" DebounceInterval="400" Class="search" />
         <MudSwitch T="bool" Value="_current" ValueChanged="v => { _current = v; _page = 1; return Reload(); }" Label="Chỉ giá còn hiệu lực" Color="Color.Primary" />
     </div>
-    <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Phương thức</th><th>Tuyến</th><th>Loại xe / cont</th><th>Áp dụng cho</th><th class="num">Từ SL</th><th class="num">Đơn giá</th><th class="num">Tối thiểu</th><th>Hiệu lực</th><th></th></tr></thead><tbody>
-    @foreach (var r in _data?.Items ?? [])
-    {
-        <tr><td class="nowrap"><MudIcon Icon="@L.ModeIcon(r.Mode)" Size="Size.Small" /> @SalesText.Mode(r.Mode)<br /><small class="muted">@_codes.FirstOrDefault(c => c.Id == r.ChargeCodeId)?.Name</small></td><td class="nowrap"><b>@r.OriginZone → @r.DestinationZone</b></td><td>@r.EquipmentType</td><td>@(r.PartnerName ?? "Tất cả")</td><td class="num">@(r.FromQty > 0 ? r.FromQty.ToString("#,0.##") : "")</td>
-            <td class="num nowrap">@r.Price.ToString("#,0.##") @r.Currency / @SalesText.Basis(r.Basis)</td><td class="num">@(r.MinCharge > 0 ? r.MinCharge.ToString("#,0.##") : "")</td><td class="nowrap">@Fmt.D(r.ValidFrom) – @(r.ValidTo is null ? "…" : Fmt.D(r.ValidTo))</td>
-            <td class="nowrap">@if (_edit) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(r)" /><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(r)" /> }</td></tr>
-    }
-    </tbody></MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="RateRow" Id="rates" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" EmptyText="Không có giá nào khớp bộ lọc.">
+        <Columns>
+            <Col Key="mode" Title="Phương thức" Class="nowrap"><MudIcon Icon="@L.ModeIcon(context.Mode)" Size="Size.Small" /> @SalesText.Mode(context.Mode)<br /><small class="muted">@_codes.FirstOrDefault(c => c.Id == context.ChargeCodeId)?.Name</small></Col>
+            <Col Key="route" Title="Tuyến" Class="nowrap"><b>@context.OriginZone → @context.DestinationZone</b></Col>
+            <Col Key="equipment" Title="Loại xe / cont">@context.EquipmentType</Col>
+            <Col Key="partner" Title="Áp dụng cho">@(context.PartnerName ?? "Tất cả")</Col>
+            <Col Key="fromQty" Title="Từ SL" Class="num">@(context.FromQty > 0 ? context.FromQty.ToString("#,0.##") : "")</Col>
+            <Col Key="price" Title="Đơn giá" Class="num nowrap">@context.Price.ToString("#,0.##") @context.Currency / @SalesText.Basis(context.Basis)</Col>
+            <Col Key="min" Title="Tối thiểu" Class="num">@(context.MinCharge > 0 ? context.MinCharge.ToString("#,0.##") : "")</Col>
+            <Col Key="valid" Title="Hiệu lực" Class="nowrap">@Fmt.D(context.ValidFrom) – @(context.ValidTo is null ? "…" : Fmt.D(context.ValidTo))</Col>
+            <Col Key="note" Title="Ghi chú" Hidden="true">@context.Note</Col>
+            <Col Key="actions" Fixed="true" Class="nowrap">@if (_edit) { <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" OnClick="() => Edit(context)" aria-label="Sửa" /><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => Delete(context)" aria-label="Xoá" /> }</Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 <MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }"><TitleContent>@(_m.Side == RateSide.Sell ? "Giá bán" : "Giá mua")</TitleContent><DialogContent><MudGrid Spacing="2">
     <MudItem xs="6"><MudSelect @bind-Value="_m.Mode" Label="Phương thức" Variant="Variant.Outlined">@foreach (var s in Enum.GetValues<TransportMode>()) { <MudSelectItem Value="s">@SalesText.Mode(s)</MudSelectItem> }</MudSelect></MudItem>
@@ -33,10 +38,10 @@
     <MudItem xs="12"><PartnerSelect Label="@(_m.Side == RateSide.Sell ? "Giá riêng cho khách (để trống: giá chung)" : "Nhà cung cấp")" Customers="_m.Side == RateSide.Sell" @bind-Value="_m.PartnerId" /></MudItem>
 </MudGrid></DialogContent><DialogActions><MudButton OnClick="() => _open = false">Huỷ</MudButton><MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="Busy" OnClick="Save">Lưu</MudButton></DialogActions></MudDialog>
 @code {
-    private PagedResult<RateRow>? _data; private RateSide _side; private TransportMode? _mode; private string? _search; private bool _current = true, _open; private int _page = 1; private RateCard _m = new(); private List<CatalogItem> _codes = [];
+    private PagedResult<RateRow>? _data; private RateSide _side; private TransportMode? _mode; private string? _search; private bool _current = true, _open; private int _page = 1, _size = 20; private RateCard _m = new(); private List<CatalogItem> _codes = [];
     private bool _edit => Can(Permissions.SalesManage);
-    protected override async Task OnInitializedAsync() { if (!Can(Permissions.SalesView)) { Denied = true; return; } _codes = await Catalog.ItemsAsync(CatalogCategory.ChargeCode, activeOnly: true); await Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_side, _mode, _search, _current, _page));
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.SalesView)) { Denied = true; return; } _codes = await Catalog.ItemsAsync(CatalogCategory.ChargeCode, activeOnly: true); _size = await PageSizeOf("rates"); await Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ListAsync(_side, _mode, _search, _current, _page, _size));
     private void Edit(RateRow? r) { _m = r is null ? new RateCard { Side = _side, ValidFrom = Fmt.Today, ChargeCodeId = _codes.FirstOrDefault()?.Id } : new RateCard { Id = r.Id, Side = r.Side, PartnerId = r.PartnerId, Mode = r.Mode, OriginZone = r.OriginZone, DestinationZone = r.DestinationZone, EquipmentType = r.EquipmentType, ChargeCodeId = r.ChargeCodeId, Basis = r.Basis, FromQty = r.FromQty, Price = r.Price, MinCharge = r.MinCharge, Currency = r.Currency, ValidFrom = r.ValidFrom, ValidTo = r.ValidTo, Note = r.Note }; _open = true; }
     private async Task Save() { if (await Run(() => Svc.SaveAsync(_m), "Đã lưu giá")) { _open = false; await Reload(); } }
     private async Task Delete(RateRow r) { if (await Confirm($"Xoá giá {r.OriginZone} → {r.DestinationZone}?", "Xoá") && await Run(() => Svc.DeleteAsync(r.Id), "Đã xoá")) await Reload(); }

@@ -95,7 +95,7 @@ public sealed class RateService(IAppDbFactory dbf, ICurrentUser me, IClock clock
 public sealed record QuoteListItem(Guid Id, string Code, string CustomerName, TransportMode Mode, TradeDirection Direction, string? From, string? To, decimal TotalVnd, DateOnly ValidUntil, QuoteStatus Status, DateTime CreatedAt, Guid? OrderId);
 public sealed record QuoteDetail(Quotation Quote, string CustomerName, string? OriginName, string? DestinationName, string? OrderCode);
 
-public sealed class QuotationService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory)
+public sealed class QuotationService(IAppDbFactory dbf, ICurrentUser me, IClock clock, INotificationService notify, IDirectory directory, IDataScope scope)
 {
     private static IQueryable<QuoteListItem> Rows(IQueryable<Quotation> q) => q.OrderByDescending(x => x.CreatedAt).Select(x => new QuoteListItem(x.Id, x.Code, x.Customer!.Name, x.Mode, x.Direction, x.Origin!.Name, x.Destination!.Name, x.TotalVnd, x.ValidUntil, x.Status, x.CreatedAt, x.OrderId));
 
@@ -104,16 +104,19 @@ public sealed class QuotationService(IAppDbFactory dbf, ICurrentUser me, IClock 
         await using var db = dbf.Create();
         var q = db.Set<Quotation>().AsNoTracking();
         if (me.IsCustomer) { var pid = me.RequirePartner(); q = q.Where(x => x.CustomerId == pid && x.Status != QuoteStatus.Draft); }
-        else me.Require(Permissions.SalesView);
+        else { me.Require(Permissions.SalesView); q = await Scoped(q, ct); }
         if (status is { } s) q = q.Where(x => x.Status == s);
         if (!string.IsNullOrWhiteSpace(search)) { var p = $"%{TextUtil.Normalize(search)}%"; q = q.Where(x => EF.Functions.ILike(x.Code, p) || EF.Functions.ILike(EF.Functions.Unaccent(x.Customer!.Name), p)); }
         return await Rows(q).ToPagedAsync(page, pageSize, ct);
     }
 
+    private async Task<IQueryable<Quotation>> Scoped(IQueryable<Quotation> q, CancellationToken ct) => SalesScope.Quotes(q, (await scope.OwnersAsync(ct)).AsNullable());
+
     private async Task<Quotation> LoadAsync(IAppDb db, Guid id, bool tracking, CancellationToken ct)
     {
         var q = db.Set<Quotation>().Include(x => x.Lines).Include(x => x.Customer).Include(x => x.Origin).Include(x => x.Destination).AsQueryable();
         if (!tracking) q = q.AsNoTracking();
+        if (!me.IsCustomer) { me.Require(Permissions.SalesView); q = await Scoped(q, ct); }
         var e = await q.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("báo giá");
         if (me.IsCustomer) { if (e.CustomerId != me.PartnerId || e.Status == QuoteStatus.Draft) throw new NotFoundException("báo giá"); }
         else me.Require(Permissions.SalesView);
@@ -139,7 +142,8 @@ public sealed class QuotationService(IAppDbFactory dbf, ICurrentUser me, IClock 
             .Require(m.Lines.All(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0 && l.UnitPrice >= 0 && l.VatRate is >= 0 and <= 20), "Lines", "Dòng phí cần diễn giải, số lượng > 0, đơn giá không âm, VAT 0–20%.").ThrowIfInvalid();
         await using var db = dbf.Create();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var e = await db.Set<Quotation>().Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == m.Id, ct);
+        var e = await (await Scoped(db.Set<Quotation>(), ct)).Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == m.Id, ct);
+        if (e is null && await db.Set<Quotation>().AnyAsync(x => x.Id == m.Id, ct)) throw new ForbiddenException("Báo giá này không thuộc phạm vi bạn phụ trách.");
         if (e is null) { e = new Quotation { Code = await Numbering.NextAsync(db, "BG", clock.Today, ct), SalesUserId = me.UserId }; db.Set<Quotation>().Add(e); }
         else if (e.Status is QuoteStatus.Accepted) throw new AppException("Báo giá đã được khách đồng ý, không sửa được.");
         e.CustomerId = m.CustomerId; e.Mode = m.Mode; e.Direction = m.Direction; e.OriginId = m.OriginId; e.DestinationId = m.DestinationId; e.Incoterm = TextUtil.Trim(m.Incoterm); e.CargoDescription = TextUtil.Trim(m.CargoDescription) ?? "Hàng hoá";
@@ -243,23 +247,25 @@ internal sealed class OrderAttachmentPolicy(IAppDbFactory dbf) : IAttachmentAcce
         user.IsCustomer ? await CanViewAsync(ownerId, user, ct) : user.HasPermission(Permissions.OrderManage) || user.HasPermission(Permissions.ForwardingManage);
 }
 
-internal sealed class SalesDashboard(IAppDbFactory dbf, IClock clock, ICurrentUser me) : IDashboardContributor
+internal sealed class SalesDashboard(IAppDbFactory dbf, IClock clock, ICurrentUser me, IDataScope scope) : IDashboardContributor
 {
     public async Task<IEnumerable<DashboardItem>> GetAsync(CancellationToken ct)
     {
         var list = new List<DashboardItem>();
         var now = clock.UtcNow; var soon = clock.Today.AddDays(3);
         await using var db = dbf.Create();
+        var owners = (await scope.OwnersAsync(ct)).AsNullable();
+        var orders = SalesScope.Orders(db.Set<TransportOrder>(), owners);
         if (me.HasPermission(Permissions.OrderView))
         {
-            var req = await db.Set<TransportOrder>().CountAsync(o => o.Status == OrderStatus.Requested, ct);
-            var late = await db.Set<TransportOrder>().CountAsync(o => o.Status < OrderStatus.Delivered && o.DeliveryDue < now, ct);
+            var req = await orders.CountAsync(o => o.Status == OrderStatus.Requested, ct);
+            var late = await orders.CountAsync(o => o.Status < OrderStatus.Delivered && o.DeliveryDue < now, ct);
             list.Add(new("sales", "Đơn chờ xác nhận", req, "/orders?status=Requested", req > 0 ? "warning" : "info"));
             list.Add(new("sales", "Đơn trễ hẹn giao", late, "/orders?late=true", late > 0 ? "error" : "info"));
         }
         if (me.HasPermission(Permissions.SalesView))
         {
-            var q = await db.Set<Quotation>().CountAsync(x => x.Status == QuoteStatus.Sent && x.ValidUntil <= soon, ct);
+            var q = await SalesScope.Quotes(db.Set<Quotation>(), owners).CountAsync(x => x.Status == QuoteStatus.Sent && x.ValidUntil <= soon, ct);
             list.Add(new("sales", "Báo giá sắp hết hạn", q, "/quotes?status=Sent", q > 0 ? "warning" : "info"));
         }
         return list;

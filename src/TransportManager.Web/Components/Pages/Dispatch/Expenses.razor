@@ -5,20 +5,26 @@
 <PageTitle2 Title="Chi phí tài xế" Subtitle="Khoản đã duyệt được tính vào chi phí chuyến và lãi lỗ của đơn" />
 <MudPaper Outlined="true" Class="pa-3">
     <div class="toolbar"><MudSelect T="ExpenseStatus?" Value="_status" ValueChanged="s => { _status = s; _page = 1; return Reload(); }" Label="Trạng thái" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search">@foreach (var s in Enum.GetValues<ExpenseStatus>()) { <MudSelectItem T="ExpenseStatus?" Value="s">@TripService.ExpenseName(s)</MudSelectItem> }</MudSelect></div>
-    @if (_data?.Items.Count == 0) { <Empty Text="Không có khoản nào." /> }
-    <MudSimpleTable Dense="true" Hover="true"><thead><tr><th>Chuyến</th><th>Tài xế</th><th>Loại</th><th class="num">Số tiền</th><th>Ghi chú</th><th>Lúc</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    @foreach (var e in _data?.Items ?? [])
-    {
-        <tr><td><MudLink Href="@($"/trips/{e.TripId}")">@e.TripCode</MudLink></td><td>@e.DriverName</td><td>@e.TypeName</td><td class="num nowrap">@Fmt.Money(e.Amount)</td><td>@e.Note @if (e.RejectReason is not null) { <div class="text-error">@e.RejectReason</div> }</td><td class="nowrap">@Fmt.DT(e.At)</td><td><StatusChip Value="L.Of(e.Status)" /></td>
-            <td class="nowrap"><MudIconButton Icon="@Icons.Material.Outlined.Image" Size="Size.Small" OnClick="() => { _view = e; _open = true; }" />@if (e.Status == ExpenseStatus.Pending && Can(Permissions.DispatchManage)) { <MudButton Size="Size.Small" Color="Color.Success" Disabled="Busy" OnClick="() => Decide(e, true)">Duyệt</MudButton><MudButton Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => Decide(e, false)">Từ chối</MudButton> }</td></tr>
-    }
-    </tbody></MudSimpleTable>
-    @if (_data is not null) { <Pager Page="_page" TotalPages="_data.TotalPages" Total="_data.Total" PageChanged="p => { _page = p; return Reload(); }" /> }
+    <DataTable T="ExpenseView" Id="expenses" Data="_data" PageSize="_size" OnPage="p => { _page = p.Page; _size = p.Size; return Reload(); }" EmptyText="Không có khoản nào.">
+        <Columns>
+            <Col Key="trip" Title="Chuyến"><MudLink Href="@($"/trips/{context.TripId}")">@context.TripCode</MudLink></Col>
+            <Col Key="driver" Title="Tài xế">@context.DriverName</Col>
+            <Col Key="type" Title="Loại">@context.TypeName</Col>
+            <Col Key="amount" Title="Số tiền" Class="num nowrap">@Fmt.Money(context.Amount)</Col>
+            <Col Key="note" Title="Ghi chú">@context.Note @if (context.RejectReason is not null) { <div class="text-error">@context.RejectReason</div> }</Col>
+            <Col Key="at" Title="Lúc" Class="nowrap">@Fmt.DT(context.At)</Col>
+            <Col Key="status" Title="Trạng thái"><StatusChip Value="L.Of(context.Status)" /></Col>
+            <Col Key="actions" Fixed="true" Class="nowrap">
+                <MudIconButton Icon="@Icons.Material.Outlined.Image" Size="Size.Small" OnClick="() => { _view = context; _open = true; }" aria-label="Xem chứng từ" />
+                @if (context.Status == ExpenseStatus.Pending && Can(Permissions.DispatchApprove)) { <MudButton Size="Size.Small" Color="Color.Success" Disabled="Busy" OnClick="() => Decide(context, true)">Duyệt</MudButton><MudButton Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => Decide(context, false)">Từ chối</MudButton> }
+            </Col>
+        </Columns>
+    </DataTable>
 </MudPaper>
 <MudDialog @bind-Visible="_open" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }"><TitleContent>Chứng từ chi phí</TitleContent><DialogContent>@if (_view is not null) { <AttachmentsPanel OwnerType="@EntityTypes.Expense" OwnerId="_view.Id" Title="Hoá đơn, biên lai" /> }</DialogContent><DialogActions><MudButton OnClick="() => _open = false">Đóng</MudButton></DialogActions></MudDialog>
 @code {
-    private PagedResult<ExpenseView>? _data; private ExpenseStatus? _status; private int _page = 1; private ExpenseView? _view; private bool _open;
-    protected override Task OnInitializedAsync() { if (!Can(Permissions.DispatchView)) { Denied = true; return Task.CompletedTask; } return Reload(); }
-    private async Task Reload() => _data = await Load(() => Svc.ExpensesAsync(_status, _page));
+    private PagedResult<ExpenseView>? _data; private ExpenseStatus? _status; private int _page = 1, _size = 20; private ExpenseView? _view; private bool _open;
+    protected override async Task OnInitializedAsync() { if (!Can(Permissions.DispatchView)) { Denied = true; return; } _size = await PageSizeOf("expenses"); await Reload(); }
+    private async Task Reload() => _data = await Load(() => Svc.ExpensesAsync(_status, _page, _size));
     private async Task Decide(ExpenseView e, bool ok) { string? r = null; if (!ok) { r = await Prompt("Từ chối chi phí", "Lý do"); if (r is null) return; } if (await Run(() => Svc.DecideExpenseAsync(e.Id, ok, r), ok ? "Đã duyệt" : "Đã từ chối")) await Reload(); }
 }
